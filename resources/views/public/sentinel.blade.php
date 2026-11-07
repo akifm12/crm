@@ -77,7 +77,7 @@
             ['🗂️', 'Case management & review', 'Each screening becomes a case. Hits above the threshold, or any adverse media, are marked for enhanced due diligence and go to review, where your MLRO records the decision and the reasons.'],
             ['📄', 'Audit-ready case reports', 'One report per case with the subject, the lists checked, every hit, the decision and the reviewer\'s notes. Open it in your browser and save it as a PDF for your file.'],
             ['🔁', 'Ongoing monitoring', 'On the Complete plan, existing customers are re-screened daily, weekly or monthly. You are alerted only when a new match appears, and a cleared false positive stays cleared.'],
-            ['🔌', 'API & webhooks', 'On the Complete plan, screen, monitor and fetch reports from your own onboarding system, with test and live keys and signed webhooks.'],
+            ['🔌', 'API & webhooks', 'On the Complete plan, screen, monitor and fetch reports from your own onboarding system, with test and live keys and signed webhooks. Blue Arrow sets up your keys on request.'],
             ['📋', 'Batch screening', 'Paste up to 500 names at once to screen an existing customer book or a supplier list in one go.'],
             ['₿', 'Crypto wallet screening', 'Through the API, on Complete and Corporate API. Check BTC, ETH, TRX (incl. USDT-TRC20) and XRP addresses against wallets named in US Treasury (OFAC) sanctions listings.'],
             ['🚢', 'Vessel screening', 'Through the API, on Complete and Corporate API. Screen ships by name or IMO number against vessels on the official sanctions lists. Handy if you deal with traders or shipping companies.'],
@@ -205,7 +205,7 @@
     <div class="mt-12 grid md:grid-cols-3 gap-6">
         @foreach ([
             ['Essential', 'AED 4,000', 'per year', 'Screening at onboarding and a clean record, in the Sentinel app.', false, [['Ongoing monitoring', false], ['API access', false], ['Ships & crypto wallets', false]]],
-            ['Complete', 'AED 5,000', 'per year', 'Everything in Essential, plus ongoing monitoring and the Sentinel API.', true, [['Ongoing monitoring (daily / weekly / monthly)', true], ['API access with webhooks*', true], ['Ships & crypto wallets, through the API only', true]]],
+            ['Complete', 'AED 5,000', 'per year', 'Everything in Essential, plus ongoing monitoring and the Sentinel API.', true, [['Ongoing monitoring (daily / weekly / monthly)', true], ['API access on request, with webhooks*', true], ['Ships & crypto wallets, through the API only', true]]],
             ['Corporate API', 'Contact us', '', 'High-volume screening built into your platform, priced to your volumes.', false, [['Everything in Complete', true], ['Volume pricing and higher API limits', true], ['Premium data on request (wider ship and crypto lists, and more)', true]]],
         ] as [$plan, $price, $per, $desc, $featured, $extras])
             <div class="relative rounded-2xl bg-white p-8 flex flex-col {{ $featured ? 'border-2 border-brand-600 shadow-lg' : 'border border-gray-200 shadow-sm' }}">
@@ -265,7 +265,8 @@
                 @foreach ([
                     ['Try it free', '5 real screenings against the live data. Your login arrives by email straight away.'],
                     ['Choose a plan', 'Pick Essential or Complete in Sentinel and enter your billing details. We email the invoice.'],
-                    ['Go live', 'Your plan switches on when the invoice is paid. On Complete, create your live API key and you\'re done.'],
+                    ['Go live', 'Your plan switches on when the invoice is paid.'],
+                    ['Need the API?', 'Request it in Sentinel or ask us. Blue Arrow sets up your test and live keys.'],
                 ] as $i => [$title, $text])
                     <li class="flex gap-4">
                         <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white text-sm font-bold">{{ $i + 1 }}</span>
@@ -279,7 +280,7 @@
         </div>
         <div class="rounded-2xl bg-slate-950 text-white p-8">
             <h3 class="text-xl font-bold">The Sentinel API</h3>
-            <p class="mt-2 text-sm text-slate-300">Screen customers from your own onboarding flow, keep them under monitoring and pull the report for your records. Included in Complete.</p>
+            <p class="mt-2 text-sm text-slate-300">Screen customers from your own onboarding flow, keep them under monitoring and pull the report for your records. Included in Complete, on request: Blue Arrow issues your keys.</p>
             <ul class="mt-5 space-y-2 text-sm text-slate-200">
                 <li class="flex gap-2"><span class="text-emerald-400">✓</span>Clear or review required in seconds, with every match</li>
                 <li class="flex gap-2"><span class="text-emerald-400">✓</span>Record your MLRO's review decisions</li>
