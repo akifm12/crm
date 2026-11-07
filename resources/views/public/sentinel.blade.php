@@ -264,7 +264,6 @@
             <ol class="mt-8 space-y-5">
                 @foreach ([
                     ['Try it free', '5 real screenings against the live data. Your login arrives by email straight away.'],
-                    ['Test the API', 'Building an integration? Create a sandbox key in Sentinel: 14 days and 50 test screenings, free.'],
                     ['Choose a plan', 'Pick Essential or Complete in Sentinel and enter your billing details. We email the invoice.'],
                     ['Go live', 'Your plan switches on when the invoice is paid. On Complete, create your live API key and you\'re done.'],
                 ] as $i => [$title, $text])
@@ -305,7 +304,7 @@
         {{-- Free trial --}}
         <div id="try-free" class="scroll-mt-24 rounded-2xl bg-white p-8">
             <h2 class="text-2xl font-bold text-gray-900">Try Sentinel free</h2>
-            <p class="mt-2 text-sm text-gray-600">5 real screenings against the live data, plus a free API sandbox. No card, no commitment. We email your login straight away.</p>
+            <p class="mt-2 text-sm text-gray-600">5 real screenings against the live data, in the Sentinel web app. No card, no commitment. We email your login straight away.</p>
 
             @if ($trial && $trial['status'] === 'ok')
                 <div class="mt-6 rounded-xl bg-emerald-50 border border-emerald-200 p-5 text-sm text-emerald-800">
