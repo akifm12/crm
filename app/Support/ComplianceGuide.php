@@ -182,7 +182,7 @@ class ComplianceGuide
                     ['Screening once', 'If you\'re not re-screening when lists change, you can\'t freeze "without delay".'],
                     ['Clearing hits with no reason recorded', 'An inspector will ask why each hit was dismissed.'],
                 ],
-                'help' => 'Sentinel, our screening software, checks sanctions, PEP, law-enforcement and adverse-media sources in one search, re-screens your customers automatically, and keeps the case record for you.',
+                'help' => 'Sentinel, our screening software, checks official sanctions lists, PEPs and adverse media in one search, keeps the case record for you, and on the Complete plan re-screens your customers automatically.',
                 'links' => [['Sentinel AML screening', 'sentinel'], ['The KYC portal', 'technology']],
             ],
 

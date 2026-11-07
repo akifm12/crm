@@ -25,7 +25,7 @@
                 Know exactly who you're<br class="hidden sm:block"> doing business with.
             </h1>
             <p class="mt-5 text-lg text-slate-300 max-w-xl">
-                One search checks a person, company, ship or crypto wallet against the official sanctions lists,
+                One search checks a person or company against the official sanctions lists,
                 politically exposed persons and live adverse media. Then Sentinel takes the case through review and
                 gives you a report your auditor can read.
             </p>
@@ -79,8 +79,8 @@
             ['🔁', 'Ongoing monitoring', 'On the Complete plan, existing customers are re-screened daily, weekly or monthly. You are alerted only when a new match appears, and a cleared false positive stays cleared.'],
             ['🔌', 'API & webhooks', 'On the Complete plan, screen, monitor and fetch reports from your own onboarding system, with test and live keys and signed webhooks.'],
             ['📋', 'Batch screening', 'Paste up to 500 names at once to screen an existing customer book or a supplier list in one go.'],
-            ['₿', 'Crypto wallet screening', 'Check BTC, ETH, TRX (incl. USDT-TRC20) and XRP addresses against wallets named in US Treasury (OFAC) sanctions listings.'],
-            ['🚢', 'Vessel screening', 'Screen ships by name or IMO number against vessels on the official sanctions lists. Handy if you deal with traders or shipping companies.'],
+            ['₿', 'Crypto wallet screening', 'Through the API, on Complete and Corporate API. Check BTC, ETH, TRX (incl. USDT-TRC20) and XRP addresses against wallets named in US Treasury (OFAC) sanctions listings.'],
+            ['🚢', 'Vessel screening', 'Through the API, on Complete and Corporate API. Screen ships by name or IMO number against vessels on the official sanctions lists. Handy if you deal with traders or shipping companies.'],
         ] as [$icon, $title, $text])
             <div class="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
                 <div class="text-2xl">{{ $icon }}</div>
@@ -120,7 +120,7 @@
             @foreach ([
                 ['UN', 'UN Security Council', 'The Consolidated List, taken directly from the UN.'],
                 [$stats['uae'], 'UAE Local Terrorist List', 'Published by the Executive Office for Control & Non-Proliferation (EOCN).'],
-                ['OFAC', 'US Treasury', 'The SDN list and the other OFAC lists, including sanctioned crypto wallets and vessels.'],
+                ['OFAC', 'US Treasury', 'The SDN list and the other OFAC lists. Their sanctioned ships and crypto wallets can be screened through the API.'],
                 ['UK · EU', 'UK and European Union', 'The UK Sanctions List (FCDO) and the EU Financial Sanctions list.'],
                 ['CH · CA · AU', 'Switzerland, Canada, Australia', 'SECO, the Canadian SEMA list and the Australian DFAT Consolidated List.'],
                 [$stats['export'], 'US export controls', 'The BIS Entity List, Denied Persons and the other US export-control lists.'],
@@ -135,7 +135,7 @@
             @endforeach
         </div>
         <p class="mt-4 text-xs text-gray-500">
-            Need wider coverage? Premium data extends screening into more industries, such as crypto (ransomware-linked and seized wallets) and shipping (shadow-fleet and detained vessels), and adds 100+ further national lists, wanted and debarment lists and regulatory warnings. Available on request.
+            Need wider coverage? Premium data extends screening into more industries, such as crypto (ransomware-linked and seized wallets) and shipping (shadow-fleet and detained vessels), and adds 100+ further national lists, wanted and debarment lists and regulatory warnings. Available on request with the Corporate API plan.
             Counts are from the latest nightly import and rounded down.
         </p>
     </div>
@@ -177,7 +177,7 @@
                 ['🏠', 'Real estate agents & developers', 'Screen buyers, sellers and investors before the deal. Real estate is a high-risk sector in the UAE.'],
                 ['🏢', 'Corporate service providers', 'Screen shareholders, directors and beneficial owners of the companies you form or administer.'],
                 ['⚖️', 'Accountants, auditors & lawyers', 'Screen clients when you manage their funds or assets, or act for them in transactions.'],
-                ['₿', 'Virtual asset service providers', 'Screen customers and check counterparty wallet addresses.'],
+                ['₿', 'Virtual asset service providers', 'Screen customers, and check counterparty wallet addresses through the API.'],
                 ['💳', 'Payment, fintech & finance firms', 'Screen customers at onboarding and monitor them for changes in status.'],
             ] as [$icon, $title, $text])
                 <div class="rounded-2xl bg-white border border-gray-100 p-6 shadow-sm flex gap-4">
@@ -201,12 +201,12 @@
         <p class="mt-3 text-gray-600">No per-screen charges. Billed annually in AED.</p>
     </div>
 
-    @php($common = ['Unlimited screenings*', 'Official sanctions lists & PEPs', 'Adverse media in every screen', 'Individuals, companies, vessels & crypto wallets', 'Batch screening', 'Case management & MLRO review', 'Case reports (save as PDF)', 'Multi-user teams with roles'])
+    @php($common = ['Unlimited screenings*', 'Official sanctions lists & PEPs', 'Adverse media in every screen', 'Individuals & companies', 'Batch screening', 'Case management & MLRO review', 'Case reports (save as PDF)', 'Multi-user teams with roles'])
     <div class="mt-12 grid md:grid-cols-3 gap-6">
         @foreach ([
-            ['Essential', 'AED 4,000', 'per year', 'Screening at onboarding and a clean record, in the Sentinel app.', false, [['Ongoing monitoring', false], ['API access', false]]],
-            ['Complete', 'AED 5,000', 'per year', 'Everything in Essential, plus ongoing monitoring and the Sentinel API.', true, [['Ongoing monitoring (daily / weekly / monthly)', true], ['API access with webhooks*', true]]],
-            ['Corporate API', 'Contact us', '', 'High-volume screening built into your platform, priced to your volumes.', false, [['Everything in Complete', true], ['Volume pricing and higher API limits', true], ['Premium data on request (crypto, shipping and more)', true]]],
+            ['Essential', 'AED 4,000', 'per year', 'Screening at onboarding and a clean record, in the Sentinel app.', false, [['Ongoing monitoring', false], ['API access', false], ['Ships & crypto wallets', false]]],
+            ['Complete', 'AED 5,000', 'per year', 'Everything in Essential, plus ongoing monitoring and the Sentinel API.', true, [['Ongoing monitoring (daily / weekly / monthly)', true], ['API access with webhooks*', true], ['Ships & crypto wallets, through the API only', true]]],
+            ['Corporate API', 'Contact us', '', 'High-volume screening built into your platform, priced to your volumes.', false, [['Everything in Complete', true], ['Volume pricing and higher API limits', true], ['Premium data on request (wider ship and crypto lists, and more)', true]]],
         ] as [$plan, $price, $per, $desc, $featured, $extras])
             <div class="relative rounded-2xl bg-white p-8 flex flex-col {{ $featured ? 'border-2 border-brand-600 shadow-lg' : 'border border-gray-200 shadow-sm' }}">
                 @if ($featured)
@@ -285,6 +285,7 @@
                 <li class="flex gap-2"><span class="text-emerald-400">✓</span>Clear or review required in seconds, with every match</li>
                 <li class="flex gap-2"><span class="text-emerald-400">✓</span>Record your MLRO's review decisions</li>
                 <li class="flex gap-2"><span class="text-emerald-400">✓</span>Monitoring alerts by signed webhook</li>
+                <li class="flex gap-2"><span class="text-emerald-400">✓</span>Screen ships (by name or IMO number) and crypto wallets</li>
                 <li class="flex gap-2"><span class="text-emerald-400">✓</span>Compliance reports and secure report links</li>
                 <li class="flex gap-2"><span class="text-emerald-400">✓</span>Test and live keys, safe retries, Postman-ready reference</li>
             </ul>

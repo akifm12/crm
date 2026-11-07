@@ -97,7 +97,7 @@
                     </h2>
 
                     <p class="mt-6 text-lg text-slate-300 leading-relaxed max-w-2xl">
-                        Check a customer, company, ship or crypto wallet against {{ $sentinel['total'] }} sanctions, PEP and
+                        Check a customer or company against {{ $sentinel['total'] }} sanctions, PEP and
                         watch-list records, plus live adverse media. Then keep the case, the decision and the report in one place.
                     </p>
 

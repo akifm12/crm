@@ -72,7 +72,7 @@ class ServiceCatalog
                 'summary' => 'Our own sanctions, PEP and adverse-media screening software. It does the screening inside our KYC portal, and you can also use it on its own. There\'s a free trial.',
                 'link' => 'sentinel',
                 'features' => [
-                    'Sanctions & PEP screening against OFAC, EU, UK, UN, the UAE Local Terrorist List and 100+ other programmes, updated nightly',
+                    'Sanctions & PEP screening against the UN, the UAE Local Terrorist List, OFAC, UK, EU and other official lists, updated nightly',
                     'Adverse media checked in the same search',
                     'Fuzzy name-matching to catch transliteration and spelling variants',
                     'Ongoing re-screening of existing clients, not just at onboarding',
