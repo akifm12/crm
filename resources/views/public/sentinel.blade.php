@@ -79,8 +79,8 @@
             ['🔁', 'Ongoing monitoring', 'On the Complete plan, existing customers are re-screened daily, weekly or monthly. You are alerted only when a new match appears, and a cleared false positive stays cleared.'],
             ['🔌', 'API & webhooks', 'On the Complete plan, screen, monitor and fetch reports from your own onboarding system, with test and live keys and signed webhooks. Blue Arrow sets up your keys on request.'],
             ['📋', 'Batch screening', 'Paste up to 500 names at once to screen an existing customer book or a supplier list in one go.'],
-            ['₿', 'Crypto wallet screening', 'Through the API, on Complete and Corporate API. Check BTC, ETH, TRX (incl. USDT-TRC20) and XRP addresses against wallets named in US Treasury (OFAC) sanctions listings.'],
-            ['🚢', 'Vessel screening', 'Through the API, on Complete and Corporate API. Screen ships by name or IMO number against vessels on the official sanctions lists. Handy if you deal with traders or shipping companies.'],
+            ['₿', 'Crypto wallet screening', 'On every plan, in the Sentinel web and mobile apps, and through the API on Complete. Check BTC, ETH, TRX (incl. USDT-TRC20) and XRP addresses against wallets named in US Treasury (OFAC) sanctions listings. Addresses match exactly, never approximately. Corporate API adds premium data with many more wallets.'],
+            ['🚢', 'Vessel screening', 'On every plan, in the Sentinel web and mobile apps, and through the API on Complete. Screen ships by name or IMO number against sanctioned vessels on the official lists, updated weekly. An IMO match is certain, and a ship with the same name but a different IMO is left out. Corporate API adds premium data with many more vessels.'],
         ] as [$icon, $title, $text])
             <div class="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
                 <div class="text-2xl">{{ $icon }}</div>
@@ -120,7 +120,7 @@
             @foreach ([
                 ['UN', 'UN Security Council', 'The Consolidated List, taken directly from the UN.'],
                 [$stats['uae'], 'UAE Local Terrorist List', 'Published by the Executive Office for Control & Non-Proliferation (EOCN).'],
-                ['OFAC', 'US Treasury', 'The SDN list and the other OFAC lists. Their sanctioned ships and crypto wallets can be screened through the API.'],
+                ['OFAC', 'US Treasury', 'The SDN list and the other OFAC lists. Their sanctioned ships and crypto wallets can be screened too.'],
                 ['UK · EU', 'UK and European Union', 'The UK Sanctions List (FCDO) and the EU Financial Sanctions list.'],
                 ['CH · CA · AU', 'Switzerland, Canada, Australia', 'SECO, the Canadian SEMA list and the Australian DFAT Consolidated List.'],
                 [$stats['export'], 'US export controls', 'The BIS Entity List, Denied Persons and the other US export-control lists.'],
@@ -177,7 +177,7 @@
                 ['🏠', 'Real estate agents & developers', 'Screen buyers, sellers and investors before the deal. Real estate is a high-risk sector in the UAE.'],
                 ['🏢', 'Corporate service providers', 'Screen shareholders, directors and beneficial owners of the companies you form or administer.'],
                 ['⚖️', 'Accountants, auditors & lawyers', 'Screen clients when you manage their funds or assets, or act for them in transactions.'],
-                ['₿', 'Virtual asset service providers', 'Screen customers, and check counterparty wallet addresses through the API.'],
+                ['₿', 'Virtual asset service providers', 'Screen customers, and check counterparty wallet addresses in the app or through the API.'],
                 ['💳', 'Payment, fintech & finance firms', 'Screen customers at onboarding and monitor them for changes in status.'],
             ] as [$icon, $title, $text])
                 <div class="rounded-2xl bg-white border border-gray-100 p-6 shadow-sm flex gap-4">
@@ -201,12 +201,12 @@
         <p class="mt-3 text-gray-600">No per-screen charges. Billed annually in AED.</p>
     </div>
 
-    @php($common = ['Unlimited screenings*', 'Official sanctions lists & PEPs', 'Adverse media in every screen', 'Individuals & companies', 'Batch screening', 'Case management & MLRO review', 'Case reports (save as PDF)', 'Multi-user teams with roles'])
+    @php($common = ['Unlimited screenings*', 'Official sanctions lists & PEPs', 'Adverse media in every screen', 'Individuals & companies', 'Sanctioned ships (name or IMO) & crypto wallets†', 'Batch screening', 'Case management & MLRO review', 'Case reports (save as PDF)', 'Multi-user teams with roles'])
     <div class="mt-12 grid md:grid-cols-3 gap-6">
         @foreach ([
-            ['Essential', 'AED 4,000', 'per year', 'Screening at onboarding and a clean record, in the Sentinel app.', false, [['Ongoing monitoring', false], ['API access', false], ['Ships & crypto wallets', false]]],
-            ['Complete', 'AED 5,000', 'per year', 'Everything in Essential, plus ongoing monitoring and the Sentinel API.', true, [['Ongoing monitoring (daily / weekly / monthly)', true], ['API access on request, with webhooks*', true], ['Ships & crypto wallets, through the API only', true]]],
-            ['Corporate API', 'Contact us', '', 'High-volume screening built into your platform, priced to your volumes.', false, [['Everything in Complete', true], ['Volume pricing and higher API limits', true], ['Premium data on request (wider ship and crypto lists, and more)', true]]],
+            ['Essential', 'AED 4,000', 'per year', 'Screening at onboarding and a clean record, in the Sentinel app.', false, [['Ongoing monitoring', false], ['API access', false]]],
+            ['Complete', 'AED 5,000', 'per year', 'Everything in Essential, plus ongoing monitoring and the Sentinel API.', true, [['Ongoing monitoring (daily / weekly / monthly)', true], ['API access on request, with webhooks*', true], ['Ships & crypto wallets through the API too', true]]],
+            ['Corporate API', 'Contact us', '', 'High-volume screening built into your platform, priced to your volumes.', false, [['Everything in Complete', true], ['Volume pricing and higher API limits', true], ['Premium data: many more ships and crypto wallets, and wider lists', true]]],
         ] as [$plan, $price, $per, $desc, $featured, $extras])
             <div class="relative rounded-2xl bg-white p-8 flex flex-col {{ $featured ? 'border-2 border-brand-600 shadow-lg' : 'border border-gray-200 shadow-sm' }}">
                 @if ($featured)
@@ -252,6 +252,10 @@
         enough load to need extra server capacity. In that case we will write to you in advance and suggest moving to the Corporate API plan.
         API keys allow up to 60 screenings a minute.
         Prices exclude 5% VAT. Plans are billed annually in advance and activate on payment.
+        <br><strong class="text-gray-700">† Ships and crypto wallets.</strong>
+        Essential and Complete (and the free trial) screen ships and wallets against Blue Arrow's own database of sanctioned vessels and
+        wallets from the official lists, updated weekly. It covers sanctioned vessels only, not every ship. Wallet addresses match exactly.
+        Adverse media is not searched for ships or wallets. The Corporate API plan adds premium data with many more vessels and wallets.
     </div>
 </section>
 
