@@ -4,7 +4,7 @@
 
 @php
     $tabs = ['overview' => 'Overview', 'signups' => 'Sign-ups', 'enquiries' => 'Enquiries', 'clients' => 'Clients', 'users' => 'Users',
-             'orders' => 'Orders', 'requests' => 'API requests', 'log' => 'Activity log'];
+             'orders' => 'Orders', 'requests' => 'API requests', 'idscans' => 'ID scan billing', 'log' => 'Activity log'];
     $day  = fn ($d) => $d ? \Carbon\Carbon::parse($d)->timezone('Asia/Dubai')->format('j M Y') : '—';
     $ago  = fn ($d) => $d ? \Carbon\Carbon::parse($d)->diffForHumans() : 'never';
     $clientOptions = collect($clients)->sortBy('name');
@@ -342,6 +342,66 @@
                     <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No API key requests.</td></tr>
                 @endforelse
                 </tbody>
+            </table>
+        </div>
+    @endif
+
+    {{-- ── ID SCAN BILLING ──────────────────────────────────────────────── --}}
+    @if ($tab === 'idscans')
+        @php
+            $month  = $data['month'];
+            $months = collect($data['months'] ?? [])->push(now('Asia/Dubai')->format('Y-m'))->unique()->sortDesc()->values();
+            $price  = is_numeric(request('price')) ? (float) request('price') : null;
+            $rowsI  = collect($data['clients'] ?? []);
+        @endphp
+        <form method="GET" class="flex flex-wrap items-end gap-3">
+            <input type="hidden" name="tab" value="idscans">
+            <label class="text-xs text-gray-500">Month
+                <select name="month" onchange="this.form.submit()" class="block mt-1 px-3 py-2 text-sm border border-gray-200 rounded-lg">
+                    @foreach ($months as $m)<option value="{{ $m }}" @selected($m === $month)>{{ \Carbon\Carbon::parse($m . '-01')->format('F Y') }}</option>@endforeach
+                </select>
+            </label>
+            <label class="text-xs text-gray-500">Price per document, AED (optional, not saved)
+                <input name="price" type="number" step="0.01" min="0" value="{{ request('price') }}" class="block mt-1 w-40 px-3 py-2 text-sm border border-gray-200 rounded-lg">
+            </label>
+            <button class="px-3 py-2 text-sm font-medium bg-gray-100 rounded-lg hover:bg-gray-200">Apply</button>
+            <a href="{{ route('sentinel-admin.idscans.export', array_filter(['month' => $month, 'price' => request('price')])) }}"
+               class="ml-auto px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700">⬇ All clients (CSV)</a>
+        </form>
+        <p class="text-xs text-gray-500">Calendar month, UAE time. <b>Read</b> = documents read for the client: the billable number (the reading cost is ours whether or not they then screen it). <b>Confirmed</b> = screened from the document. Documents that could not be read are not billed.</p>
+        <div class="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-xs text-gray-500 uppercase text-left">
+                    <tr><th class="px-4 py-2">Client</th><th class="px-4 py-2">Plan</th><th class="px-4 py-2 text-right">Read (billable)</th>
+                        <th class="px-4 py-2 text-right">Confirmed</th><th class="px-4 py-2 text-right">Not readable</th><th class="px-4 py-2 text-right">Via API</th>
+                        <th class="px-4 py-2 text-right">Our cost</th>@if ($price !== null)<th class="px-4 py-2 text-right">Amount</th>@endif<th class="px-4 py-2"></th></tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse ($rowsI as $c)
+                        <tr>
+                            <td class="px-4 py-2"><a href="{{ route('sentinel-admin.company', $c['id']) }}" class="text-blue-600 hover:underline">{{ $c['name'] }}</a>
+                                @unless ($c['enabled'])<span class="ml-1 text-xs text-gray-400">(scanner now off)</span>@endunless</td>
+                            <td class="px-4 py-2 text-gray-600">{{ $plans[$c['plan']] ?? $c['plan'] }}</td>
+                            <td class="px-4 py-2 text-right font-semibold">{{ $c['read'] }}</td>
+                            <td class="px-4 py-2 text-right">{{ $c['confirmed'] }}</td>
+                            <td class="px-4 py-2 text-right text-gray-500">{{ $c['failed'] }}</td>
+                            <td class="px-4 py-2 text-right text-gray-500">{{ $c['via_api'] }}</td>
+                            <td class="px-4 py-2 text-right text-gray-500">${{ number_format($c['cost_usd'], 2) }}</td>
+                            @if ($price !== null)<td class="px-4 py-2 text-right font-semibold">AED {{ number_format($c['read'] * $price, 2) }}</td>@endif
+                            <td class="px-4 py-2 text-right"><a href="{{ route('sentinel-admin.idscans.export', ['month' => $month, 'company' => $c['id']]) }}" class="text-xs text-blue-600 hover:underline">⬇ Detail CSV</a></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="9" class="px-4 py-6 text-center text-gray-400">No ID scans in {{ \Carbon\Carbon::parse($month . '-01')->format('F Y') }}.</td></tr>
+                    @endforelse
+                </tbody>
+                @if ($rowsI->isNotEmpty())
+                    <tfoot class="bg-gray-50 font-semibold">
+                        <tr><td class="px-4 py-2" colspan="2">Total</td><td class="px-4 py-2 text-right">{{ $rowsI->sum('read') }}</td>
+                            <td class="px-4 py-2 text-right">{{ $rowsI->sum('confirmed') }}</td><td class="px-4 py-2 text-right">{{ $rowsI->sum('failed') }}</td>
+                            <td class="px-4 py-2 text-right">{{ $rowsI->sum('via_api') }}</td><td class="px-4 py-2 text-right">${{ number_format($rowsI->sum('cost_usd'), 2) }}</td>
+                            @if ($price !== null)<td class="px-4 py-2 text-right">AED {{ number_format($rowsI->sum('read') * $price, 2) }}</td>@endif<td></td></tr>
+                    </tfoot>
+                @endif
             </table>
         </div>
     @endif

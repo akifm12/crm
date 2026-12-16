@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 class SentinelAdminController extends Controller
 {
-    private const TABS = ['overview', 'signups', 'enquiries', 'clients', 'users', 'orders', 'requests', 'log'];
+    private const TABS = ['overview', 'signups', 'enquiries', 'clients', 'users', 'orders', 'requests', 'idscans', 'log'];
     private const PLANS = ['TRIAL' => 'Trial', 'ESSENTIAL' => 'Essential', 'COMPLETE' => 'Complete',
                            'API' => 'Corporate API', 'PREMIUM' => 'Premium data'];
     private const ROLES = ['analyst' => 'Analyst', 'mlro' => 'MLRO', 'admin' => 'Admin (Blue Arrow only)'];
@@ -32,6 +32,7 @@ class SentinelAdminController extends Controller
             'orders'   => $this->sentinel->orders(),
             'requests' => $this->sentinel->get('/key-requests'),
             'log'      => $this->sentinel->get('/log'),
+            'idscans'  => $this->sentinel->get('/id-scan-usage', array_filter(['month' => $request->query('month')])),
             // Plan enquiries from bluearrow.ae/sentinel (SentinelController::enquire), kept in the portal's contact messages
             'enquiries' => \App\Models\ContactMessage::where('message', 'like', '[Sentinel enquiry]%')
                               ->latest('id')->take(200)->get()->toArray(),
@@ -204,6 +205,45 @@ class SentinelAdminController extends Controller
     {
         $v = $request->validate(['status' => 'required|in:PENDING,CONTACTED,ISSUED,DECLINED']);
         return $this->done($this->sentinel->send('PATCH', "/key-requests/{$requestId}", $v), 'Request updated.');
+    }
+
+    // ── ID scan billing ───────────────────────────────────────────────────
+    // CSV of one month: every client (no company), or one client's scans one by one (invoice backup).
+
+    public function idScanExport(Request $request)
+    {
+        $month   = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('month')) ? $request->query('month') : now('Asia/Dubai')->format('Y-m');
+        $company = (int) $request->query('company');
+        $price   = is_numeric($request->query('price')) ? (float) $request->query('price') : null;
+
+        if ($company) {
+            $d = $this->sentinel->get('/id-scan-usage', ['month' => $month, 'companyId' => $company]);
+            abort_if($d === null || ! $d['company'], 404, 'Client not found in Sentinel');
+            $rows = [['date (UAE)', 'document', 'status', 'billable', 'case', 'confirmed by', 'user', 'via API']];
+            foreach ($d['scans'] as $s) {
+                $rows[] = [\Carbon\Carbon::parse($s['created_at'])->timezone('Asia/Dubai')->format('Y-m-d H:i'),
+                    str_replace('_', ' ', $s['document_type'] ?? ''), $s['status'], $s['status'] === 'FAILED' ? 'no' : 'yes',
+                    $s['case_id'] ?? '', $s['confirmed_by'] ?? '', $s['user_email'] ?? '', $s['via_api'] ? 'yes' : 'no'];
+            }
+            $name = 'id-scans-' . \Illuminate\Support\Str::slug($d['company']['name']) . "-{$month}.csv";
+        } else {
+            $d = $this->sentinel->get('/id-scan-usage', ['month' => $month]);
+            abort_if($d === null, 502, 'Sentinel did not answer');
+            $rows = [array_merge(['client', 'plan', 'documents read (billable)', 'confirmed', 'not readable (not billed)', 'via API', 'our reading cost (USD)'],
+                                 $price !== null ? ['price per document (AED)', 'amount (AED)'] : [])];
+            foreach ($d['clients'] as $c) {
+                $rows[] = array_merge([$c['name'], $c['plan'], $c['read'], $c['confirmed'], $c['failed'], $c['via_api'], $c['cost_usd']],
+                                      $price !== null ? [$price, round($c['read'] * $price, 2)] : []);
+            }
+            $name = "id-scans-all-clients-{$month}.csv";
+        }
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // Excel: UTF-8
+            foreach ($rows as $r) fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v, $r));
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     private function done(array $r, string $success)

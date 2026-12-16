@@ -108,6 +108,7 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureAdminUser::class])->group(
         Route::post('/orders/{orderId}/paid',           'orderPaid')->whereNumber('orderId')->name('orders.paid');
         Route::post('/orders/{orderId}/cancel',         'orderCancel')->whereNumber('orderId')->name('orders.cancel');
         Route::patch('/key-requests/{requestId}',       'keyRequestStatus')->whereNumber('requestId')->name('requests.status');
+        Route::get('/id-scans/export',                  'idScanExport')->name('idscans.export');
     });
 
     // ── CRM ───────────────────────────────────────────────────────────────
