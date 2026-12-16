@@ -1,57 +1,38 @@
-{{-- resources/views/tenant/_risk_section.blade.php --}}
+{{-- resources/views/tenant/_risk_section.blade.php — one compact row per risk factor --}}
 @php
 $colors = [
-    'blue'   => ['bg-blue-50 border-blue-200',   'text-blue-700',   'bg-blue-600'],
-    'purple' => ['bg-purple-50 border-purple-200','text-purple-700', 'bg-purple-600'],
-    'amber'  => ['bg-amber-50 border-amber-200',  'text-amber-700',  'bg-amber-600'],
-    'orange' => ['bg-orange-50 border-orange-200','text-orange-700', 'bg-orange-600'],
-    'teal'   => ['bg-teal-50 border-teal-200',    'text-teal-700',   'bg-teal-600'],
-    'red'    => ['bg-red-50 border-red-200',       'text-red-700',    'bg-red-600'],
+    'blue'   => ['bg-blue-50',   'text-blue-700'],
+    'purple' => ['bg-purple-50', 'text-purple-700'],
+    'amber'  => ['bg-amber-50',  'text-amber-700'],
+    'orange' => ['bg-orange-50', 'text-orange-700'],
+    'teal'   => ['bg-teal-50',   'text-teal-700'],
+    'red'    => ['bg-red-50',    'text-red-700'],
 ];
-[$sectionBg, $sectionText, $activeBg] = $colors[$color ?? 'blue'];
+[$sectionBg, $sectionText] = $colors[$color ?? 'blue'];
+$levels = [1 => ['Low', 'peer-checked:bg-green-600'], 2 => ['Medium', 'peer-checked:bg-amber-500'], 3 => ['High', 'peer-checked:bg-red-600']];
 @endphp
 
 <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
-    <div class="px-5 py-3 {{ $sectionBg }} border-b border-gray-100 flex items-center justify-between">
-        <div>
-            <h3 class="text-sm font-semibold {{ $sectionText }}">{{ $title }}</h3>
-        </div>
-        <span class="text-xs font-mono bg-white/60 px-2 py-0.5 rounded-full {{ $sectionText }} font-semibold">Weight: {{ $weight }}</span>
+    <div class="px-4 py-2 {{ $sectionBg }} border-b border-gray-100 flex items-center justify-between">
+        <h3 class="text-sm font-semibold {{ $sectionText }}">{{ $title }}</h3>
+        <span class="text-xs font-mono {{ $sectionText }} font-semibold">Weight: {{ $weight }}</span>
     </div>
 
-    <div class="divide-y divide-gray-50">
+    <div class="divide-y divide-gray-100">
         @foreach($factors as [$key, $label, $options, $default])
-        <div class="px-5 py-4">
-            <p class="text-sm font-medium text-gray-700 mb-3">{{ $label }}</p>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-2" x-data="{ val: {{ $saved($key, $default) }} }">
+        <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5" x-data="{ val: {{ (int) $saved($key, $default) }} }">
+            <div class="flex-1 min-w-[220px]">
+                <p class="text-sm font-medium text-gray-700">{{ $label }}</p>
                 @foreach($options as $score => $desc)
-                @php
-                    $isSelected = $saved($key, $default) == $score;
-                    $scoreLabel = $score == 1 ? 'Low' : ($score == 2 ? 'Medium' : 'High');
-                    $scoreCls   = $score == 1 ? 'text-green-700' : ($score == 2 ? 'text-amber-700' : 'text-red-700');
-                @endphp
-                <label class="relative flex items-start gap-3 p-3 border rounded-xl cursor-pointer transition-all"
-                       :class="val === {{ $score }} ? '{{ $activeBg }} border-transparent text-white' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'">
-                    <input type="radio"
-                           name="factors[{{ $key }}]"
-                           value="{{ $score }}"
-                           {{ $isSelected ? 'checked' : '' }}
-                           @change="val = {{ $score }}"
-                           class="sr-only">
-                    <div class="flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center mt-0.5 transition-all"
-                         :class="val === {{ $score }} ? 'border-white bg-white/20' : 'border-gray-300'">
-                        <span class="text-xs font-bold" :class="val === {{ $score }} ? 'text-white' : 'text-gray-400'">{{ $score }}</span>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <p class="text-xs font-semibold mb-0.5 {{ $scoreCls }}"
-                           :class="val === {{ $score }} ? '!text-white' : ''">
-                            {{ $scoreLabel }}
-                        </p>
-                        <p class="text-xs leading-relaxed text-gray-500"
-                           :class="val === {{ $score }} ? '!text-white/80' : ''">
-                            {{ $desc }}
-                        </p>
-                    </div>
+                <p class="text-xs text-gray-500" x-show="val === {{ $score }}" x-cloak>{{ $desc }}</p>
+                @endforeach
+            </div>
+            <div class="inline-flex flex-shrink-0 rounded-lg border border-gray-200 overflow-hidden divide-x divide-gray-200">
+                @foreach($options as $score => $desc)
+                <label class="cursor-pointer" title="{{ $desc }}">
+                    <input type="radio" name="factors[{{ $key }}]" value="{{ $score }}" class="sr-only peer"
+                           {{ $saved($key, $default) == $score ? 'checked' : '' }} @change="val = {{ $score }}">
+                    <span class="block w-20 py-1.5 text-center text-xs font-semibold text-gray-500 hover:bg-gray-50 peer-checked:text-white peer-focus-visible:underline {{ $levels[$score][1] }}">{{ $levels[$score][0] }}</span>
                 </label>
                 @endforeach
             </div>

@@ -20,7 +20,7 @@ $clientCountry = $client->country_of_incorporation ?? $client->nationality ?? ''
 $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($clientCountry, $mediumRiskCountries) ? 2 : 1);
 @endphp
 
-<form method="POST" action="{{ route('tenant.risk.save', [$tenant->slug, $client->id]) }}" x-data="riskForm()">
+<form method="POST" action="{{ route('tenant.risk.save', [$tenant->slug, $client->id]) }}" x-data="riskForm()" @change="read()">
 @if($errors->any())
 <div class="mb-5 p-4 bg-red-50 border border-red-200 rounded-xl">
     <p class="text-sm font-semibold text-red-700 mb-2">Please fix the following:</p>
@@ -54,13 +54,13 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
     @endif
 </div>
 
-{{-- Score display --}}
-<div class="bg-white rounded-xl border border-gray-200 p-5 mb-5">
+{{-- Score display (stays on screen while the factors are changed) --}}
+<div class="bg-white rounded-xl border border-gray-200 px-5 pt-3 pb-7 mb-4 sticky top-0 z-20 shadow-sm">
     <div class="flex items-center justify-between flex-wrap gap-4">
         <div>
             <p class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">Overall risk score</p>
             <div class="flex items-center gap-3">
-                <p class="text-4xl font-bold font-mono" :class="scoreColor" x-text="score.toFixed(2)" @change.window="recalc()">—</p>
+                <p class="text-3xl font-bold font-mono" :class="scoreColor" x-text="score.toFixed(2)">—</p>
                 <div>
                     <p class="text-sm font-bold" :class="scoreColor" x-text="suggestedRating.toUpperCase() + ' RISK'"></p>
                     <p class="text-xs text-gray-400">Suggested rating</p>
@@ -79,7 +79,7 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
         </div>
     </div>
     {{-- Score bar --}}
-    <div class="mt-4 bg-gradient-to-r from-green-200 via-amber-200 to-red-300 rounded-full h-3 relative">
+    <div class="mt-2 bg-gradient-to-r from-green-200 via-amber-200 to-red-300 rounded-full h-3 relative">
         <div class="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white border-2 border-gray-700 shadow transition-all"
              :style="'left: calc(' + ((score - 1) / 2 * 100) + '% - 8px)'"></div>
         <div class="absolute -bottom-5 left-0 text-xs text-gray-400">1.0 Low</div>
@@ -89,7 +89,7 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
 </div>
 
 {{-- Risk factor sections --}}
-<div class="space-y-5">
+<div class="space-y-3">
 
     {{-- ── 1. CUSTOMER RISK ────────────────────────────────────────────── --}}
     @include('tenant._risk_section', [
@@ -324,17 +324,22 @@ function riskForm() {
     return {
         weights: { customer:0.30, geographic:0.25, {{ $isCsp ? 'service' : 'product' }}:0.20, transaction:0.15, channel:0.05{{ $isCsp ? '' : ', supply_chain:0.05' }} },
 
+        picked: {},
+        form: null,
+        init() { this.form = this.$el; this.read(); },
+        read() {
+            this.picked = Object.fromEntries([...this.form.querySelectorAll('input[name^="factors["]:checked')]
+                .map(i => [i.name.slice(8, -1), parseFloat(i.value)]));
+        },
+
         get catScores() {
             const cats = {};
             for (const cat in this.weights) {
-                const inputs = document.querySelectorAll(`input[name^="factors[${cat}_"]:checked`);
-                const vals   = [...inputs].map(i => parseFloat(i.value)).filter(v => v > 0);
+                const vals = Object.entries(this.picked).filter(([k, v]) => k.startsWith(cat + '_') && v > 0).map(([, v]) => v);
                 cats[cat]    = vals.length ? vals.reduce((a,b) => a+b, 0) / vals.length : 0;
             }
             return cats;
         },
-
-        recalc() {},
 
         get score() {
             const cats = this.catScores;
