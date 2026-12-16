@@ -41,7 +41,7 @@ class ClientController extends Controller
 
         $sort = $request->input('sort', 'newest');
 
-        $query->with(['documents:id,bullion_client_id,document_type']);
+        $query->with(['documents:id,bullion_client_id,document_type,expiry_date', 'shareholders', 'signatories']);
 
         $clients = match($sort) {
             'az'     => $query->orderBy('company_name')->orderBy('full_name')->paginate(50)->withQueryString(),
@@ -333,8 +333,9 @@ PROMPT;
                 'tenant_id'     => $tenant->id,
                 'created_by'    => auth()->id(),
                 'cdd_type'      => $request->input('cdd_type') ?: 'standard',
-                'risk_rating'   => $request->input('risk_rating') ?: 'low',
-                'status'        => $request->input('status') ?: 'pending',
+                // In a workflow portal the rating comes from the risk assessment and approval is its own step
+                'risk_rating'   => \App\Support\ClientWorkflow::enabled($tenant) ? null : ($request->input('risk_rating') ?: 'low'),
+                'status'        => \App\Support\ClientWorkflow::enabled($tenant) ? 'pending' : ($request->input('status') ?: 'pending'),
                 'extra_data'    => !empty($extraData) ? $extraData : null,
                 'questionnaire' => $questionnaire,
             ]
@@ -418,6 +419,11 @@ PROMPT;
                 ->where('tenant_id', $tenant->id)
                 ->whereNull('bullion_client_id')
                 ->update(['bullion_client_id' => $client->id]);
+        }
+
+        if (\App\Support\ClientWorkflow::enabled($tenant)) {
+            return redirect(route('tenant.clients.show', [$tenant->slug, $client->id]) . '?tab=documents')
+                ->with('success', 'Client saved. Next: upload their documents.');
         }
 
         return redirect()
@@ -623,6 +629,12 @@ PROMPT;
         $data['cdd_type']    = $request->input('cdd_type') ?: $client->cdd_type ?: 'standard';
         $data['risk_rating'] = $request->input('risk_rating') ?: $client->risk_rating ?: 'low';
         $data['status']      = $request->input('status') ?: $client->status ?: 'pending';
+        if (\App\Support\ClientWorkflow::enabled($tenant)) {
+            $data['risk_rating'] = $client->risk_rating;       // set by the risk assessment only
+            if ($data['status'] === 'active') {
+                $data['status'] = $client->status;             // approval happens through the Approve step
+            }
+        }
 
         // Merge extra_data (sector-specific fields)
         $extraData = $request->input('extra_data', []);
@@ -851,7 +863,8 @@ PROMPT;
         $tenant = app('tenant');
         abort_if($client->tenant_id !== $tenant->id, 404);
         $request->validate(['risk_rating' => 'required|in:low,medium,high', 'cdd_type' => 'required|in:standard,enhanced', 'next_review_date' => 'nullable|date', 'risk_notes' => 'nullable|string']);
-        $client->update($request->only(['risk_rating', 'cdd_type', 'next_review_date', 'risk_notes']));
+        $client->update($request->only(['risk_rating', 'cdd_type', 'next_review_date', 'risk_notes'])
+            + ['risk_assessed_at' => now(), 'risk_assessed_by' => auth()->id()]);
         return redirect(route('tenant.clients.show', [$tenant->slug, $client->id]) . '?tab=risk')->with('success', 'Risk rating updated.');
     }
 
@@ -860,6 +873,11 @@ PROMPT;
         $tenant = app('tenant');
         abort_if($client->tenant_id !== $tenant->id, 404);
         $request->validate(['status' => 'required|in:active,pending,inactive,suspended']);
+        if ($request->status === 'active' && $client->status !== 'active' && \App\Support\ClientWorkflow::enabled($tenant)
+            && $blockers = \App\Support\ClientWorkflow::blockers($client, $tenant)) {
+            return redirect(route('tenant.clients.show', [$tenant->slug, $client->id]))
+                ->with('error', 'Cannot approve yet. Still to do: ' . implode(', ', $blockers) . '.');
+        }
         $client->update(['status' => $request->status]);
         return redirect(route('tenant.clients.show', [$tenant->slug, $client->id]) . '?tab=overview')->with('success', 'Status updated.');
     }

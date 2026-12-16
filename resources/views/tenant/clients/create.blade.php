@@ -148,8 +148,8 @@
         @endforeach
     </div>
     <p class="text-xs text-gray-400 mt-3">
-        <span x-show="clientType==='individual'">6 steps — profile · AML/CDD · documents · declarations · screening · review</span>
-        <span x-show="clientType!=='individual'">9 steps — profile · signatories · shareholders · AML/CDD · documents · undertaking · declarations · screening · review</span>
+        <span x-show="clientType==='individual'">{{ \App\Support\ClientWorkflow::enabled($tenant) ? '3 short steps. Documents, screening, risk, declarations and approval follow on the client page.' : '6 steps — profile · AML/CDD · documents · declarations · screening · review' }}</span>
+        <span x-show="clientType!=='individual'">{{ \App\Support\ClientWorkflow::enabled($tenant) ? '5 short steps. Documents, screening, risk, declarations and approval follow on the client page.' : '9 steps — profile · signatories · shareholders · AML/CDD · documents · undertaking · declarations · screening · review' }}</span>
     </p>
 </div>
 
@@ -157,7 +157,11 @@
 <div class="mb-5">
     {{-- Corporate --}}
     <div x-show="clientType!=='individual'" class="flex items-center">
-        @php $cs = [1=>'Profile',2=>'Signatories',3=>'Shareholders',4=>'AML / CDD',5=>'Documents',6=>'Undertaking',7=>'Declarations',8=>'Screening',9=>'Review']; @endphp
+        @php
+            $cs = [1=>'Profile',2=>'Signatories',3=>'Shareholders',4=>'AML / CDD',5=>'Documents',6=>'Undertaking',7=>'Declarations',8=>'Screening',9=>'Review'];
+            $workflow = \App\Support\ClientWorkflow::enabled($tenant);
+            if ($workflow) $cs = array_intersect_key($cs, array_flip([1,2,3,4,9]));
+        @endphp
         @foreach($cs as $n => $label)
         <div class="flex items-center {{ $n < count($cs) ? 'flex-1' : '' }}">
             <div class="flex flex-col items-center">
@@ -165,12 +169,12 @@
                      :class="stepErrors[{{$n}}] ? 'bg-red-500 text-white' : (step==={{$n}} ? 'bg-blue-600 text-white' : (step>{{$n}} ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-400'))">
                     <template x-if="stepErrors[{{$n}}]"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg></template>
                     <template x-if="!stepErrors[{{$n}}] && step > {{$n}}"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg></template>
-                    <template x-if="!stepErrors[{{$n}}] && step <= {{$n}}"><span>{{$n}}</span></template>
+                    <template x-if="!stepErrors[{{$n}}] && step <= {{$n}}"><span>{{ array_search($n, array_keys($cs)) + 1 }}</span></template>
                 </div>
                 <span class="text-xs mt-1 font-medium hidden sm:block whitespace-nowrap"
                       :class="stepErrors[{{$n}}] ? 'text-red-600' : (step==={{$n}} ? 'text-blue-600' : (step>{{$n}} ? 'text-green-600' : 'text-gray-400'))">{{ $label }}</span>
             </div>
-            @if($n < count($cs))
+            @if($n !== array_key_last($cs))
             <div class="flex-1 h-px mx-1 mt-0 sm:-mt-4" :class="step > {{$n}} ? 'bg-green-400' : 'bg-gray-200'"></div>
             @endif
         </div>
@@ -178,7 +182,10 @@
     </div>
     {{-- Individual --}}
     <div x-show="clientType==='individual'" class="flex items-center">
-        @php $is = [1=>'Profile',2=>'AML / CDD',3=>'Documents',4=>'Declarations',5=>'Screening',6=>'Review']; @endphp
+        @php
+            $is = [1=>'Profile',2=>'AML / CDD',3=>'Documents',4=>'Declarations',5=>'Screening',6=>'Review'];
+            if ($workflow) $is = array_intersect_key($is, array_flip([1,2,6]));
+        @endphp
         @foreach($is as $n => $label)
         <div class="flex items-center {{ $n < count($is) ? 'flex-1' : '' }}">
             <div class="flex flex-col items-center">
@@ -186,12 +193,12 @@
                      :class="indStepErrors[{{$n}}] ? 'bg-red-500 text-white' : (indStep==={{$n}} ? 'bg-blue-600 text-white' : (indStep>{{$n}} ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-400'))">
                     <template x-if="indStepErrors[{{$n}}]"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg></template>
                     <template x-if="!indStepErrors[{{$n}}] && indStep > {{$n}}"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg></template>
-                    <template x-if="!indStepErrors[{{$n}}] && indStep <= {{$n}}"><span>{{$n}}</span></template>
+                    <template x-if="!indStepErrors[{{$n}}] && indStep <= {{$n}}"><span>{{ array_search($n, array_keys($is)) + 1 }}</span></template>
                 </div>
                 <span class="text-xs mt-1 font-medium hidden sm:block whitespace-nowrap"
                       :class="indStepErrors[{{$n}}] ? 'text-red-600' : (indStep==={{$n}} ? 'text-blue-600' : (indStep>{{$n}} ? 'text-green-600' : 'text-gray-400'))">{{ $label }}</span>
             </div>
-            @if($n < count($is))
+            @if($n !== array_key_last($is))
             <div class="flex-1 h-px mx-1 mt-0 sm:-mt-4" :class="indStep > {{$n}} ? 'bg-green-400' : 'bg-gray-200'"></div>
             @endif
         </div>
@@ -1060,7 +1067,7 @@
 
     <div class="flex items-center gap-3">
         <span class="text-xs text-gray-400"
-              x-text="clientType!=='individual' ? 'Step '+step+' of 9' : 'Step '+indStep+' of 6'"></span>
+              x-text="'Step ' + position() + ' of ' + steps().length"></span>
         <button type="button"
                 x-show="(clientType!=='individual' && step<9) || (clientType==='individual' && indStep<6)"
                 @click="nextStep"
@@ -1090,6 +1097,18 @@ function clientForm() {
         kycPlatform:   @json(old('kyc_source_platform', '')),
         kycReference:  @json(old('kyc_source_reference', '')),
 
+        corpSteps: @json(array_keys($cs)),
+        indSteps:  @json(array_keys($is)),
+        steps()    { return this.clientType === 'individual' ? this.indSteps : this.corpSteps; },
+        current()  { return this.clientType === 'individual' ? this.indStep : this.step; },
+        position() { return this.steps().indexOf(this.current()) + 1; },
+        move(by) {
+            const to = this.steps()[this.steps().indexOf(this.current()) + by];
+            if (to === undefined) return;
+            if (this.clientType === 'individual') { this.indStep = to; } else { this.step = to; }
+            window.scrollTo(0,0);
+        },
+
         init() {
             window.addEventListener('set-client-type', (e) => this.setType(e.detail));
         },
@@ -1104,16 +1123,8 @@ function clientForm() {
             this.indStepErrors={1:false,2:false,3:false,4:false,5:false,6:false};
             window.scrollTo(0,0);
         },
-        nextStep() {
-            if(this.clientType!=='individual'&&this.step<9){this.step++;}
-            else if(this.clientType==='individual'&&this.indStep<6){this.indStep++;}
-            window.scrollTo(0,0);
-        },
-        prevStep() {
-            if(this.clientType!=='individual'&&this.step>1){this.step--;}
-            else if(this.clientType==='individual'&&this.indStep>1){this.indStep--;}
-            window.scrollTo(0,0);
-        },
+        nextStep() { this.move(1); },
+        prevStep() { this.move(-1); },
         addSig()    { this.signatories.push({full_name:'',position:'',nationality:'',dob:'',passport_number:'',passport_expiry:'',eid_number:''}); },
         removeSig(i){ this.signatories.splice(i,1); },
         addSh()     { this.shareholders.push({_uid:'sh'+(++this.shUidSeq),shareholder_type:'individual',name:'',nationality:'',dob:'',ownership_percentage:'',passport_number:'',passport_expiry:'',is_ubo:false,is_resident:false,eid_number:'',eid_expiry:''}); },
@@ -1172,7 +1183,7 @@ function clientForm() {
             const errors   = {};
             let   first    = null;
 
-            for (let s = 1; s < total; s++) {
+            for (const s of this.steps().filter(n => n < total)) {
                 const sec = document.querySelector('[' + attr + '="' + s + '"]');
                 if (!sec) continue;
                 let bad = false;

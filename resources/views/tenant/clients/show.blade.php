@@ -50,7 +50,12 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
             <form method="POST" action="{{ route('tenant.clients.status', [$tenant->slug, $client->id]) }}" class="flex items-center gap-2">
                 @csrf @method('PATCH')
                 <select name="status" class="text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white">
-                    @foreach(['active'=>'Active','pending'=>'Pending','inactive'=>'Inactive','suspended'=>'Suspended'] as $v=>$l)
+                    @php
+                        // Workflow portals approve through the progress bar, not this list
+                        $statusOptions = ['active'=>'Active','pending'=>'Pending','inactive'=>'Inactive','suspended'=>'Suspended'];
+                        if (\App\Support\ClientWorkflow::enabled($tenant) && $client->status !== 'active') unset($statusOptions['active']);
+                    @endphp
+                    @foreach($statusOptions as $v=>$l)
                     <option value="{{ $v }}" {{ $client->status===$v ? 'selected' : '' }}>{{ $l }}</option>
                     @endforeach
                 </select>
@@ -151,6 +156,10 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
         @endif
     @endif
 </div>
+
+@if(\App\Support\ClientWorkflow::enabled($tenant))
+    @include('tenant.clients._workflow')
+@endif
 
 {{-- ── TABS ─────────────────────────────────────────────────────────────────── --}}
 <div x-data="{ tab: new URLSearchParams(window.location.search).get('tab') || 'overview' }">
@@ -609,7 +618,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
             }
             $missingDocs    = $mandatoryTypes->filter(fn($d) => !$uploadedTypes->contains($d['type']));
         @endphp
-        @if($missingDocs->count() > 0 && $client->status === 'active')
+        @if($missingDocs->count() > 0 && $client->status === 'active' && ! \App\Support\ClientWorkflow::enabled($tenant))
         <div class="bg-amber-50 border border-amber-200 rounded-xl px-5 py-3 mb-4 flex items-start gap-3">
             <svg class="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
@@ -822,7 +831,11 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Document type</label>
                         <select name="document_type" required class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            @php $allDocs = $isCorporate ? \App\Models\ClientDocument::corporateDocTypes() : \App\Models\ClientDocument::individualDocTypes(); @endphp
+                            @php
+                                $allDocs = \App\Support\ClientWorkflow::enabled($tenant)
+                                    ? collect($sector[$isCorporate ? 'corporate_doc_types' : 'individual_doc_types'])->where('type', '!=', 'other')
+                                    : ($isCorporate ? \App\Models\ClientDocument::corporateDocTypes() : \App\Models\ClientDocument::individualDocTypes());
+                            @endphp
                             @foreach($allDocs as $d)
                             <option value="{{ $d['type'] }}">{{ $d['label'] }}</option>
                             @endforeach

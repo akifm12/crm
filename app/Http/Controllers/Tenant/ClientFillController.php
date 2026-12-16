@@ -173,7 +173,7 @@ class ClientFillController extends Controller
             'source_of_funds'          => $request->source_of_funds ? json_encode($request->source_of_funds) : null,
             'source_of_wealth'         => $request->source_of_wealth ? json_encode($request->source_of_wealth) : null,
             'purpose_of_relationship'  => $request->purpose_of_relationship,
-            'risk_rating'              => 'low',
+            'risk_rating'              => \App\Support\ClientWorkflow::enabled(app('tenant')) ? null : 'low',
             'cdd_type'                 => 'standard',
             'decl_pep'                 => $request->has('decl_pep') ? 1 : 0,
             'decl_source_of_funds'     => $request->has('decl_source_of_funds') ? 1 : 0,

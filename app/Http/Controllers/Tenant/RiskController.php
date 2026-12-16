@@ -56,6 +56,7 @@ class RiskController extends Controller
             'customer'     => 0.30,
             'geographic'   => 0.25,
             'product'      => 0.20,
+            'service'      => 0.20,
             'transaction'  => 0.15,
             'channel'      => 0.05,
             'supply_chain' => 0.05,

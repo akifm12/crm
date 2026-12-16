@@ -20,6 +20,10 @@ $expiryBadge = function($date, bool $missingIsAlert = false) {
 };
 @endphp
 
+@if(\App\Support\ClientWorkflow::enabled($tenant))
+    @include('tenant._start_here')
+@endif
+
 {{-- ── TOP STAT CARDS ──────────────────────────────────────────────────── --}}
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
 
@@ -142,8 +146,8 @@ $expiryBadge = function($date, bool $missingIsAlert = false) {
     <div class="bg-white rounded-xl border border-gray-200 p-4">
         <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Client types</h3>
         @php
-        $typeLabels = ['corporate_local'=>'Local','corporate_import'=>'Import','corporate_export'=>'Export','individual'=>'Individual'];
-        $typeColors = ['corporate_local'=>'bg-blue-500','corporate_import'=>'bg-purple-500','corporate_export'=>'bg-amber-500','individual'=>'bg-gray-400'];
+        $typeLabels = $sector['client_types'] ?? ['corporate_local'=>'Local','corporate_import'=>'Import','corporate_export'=>'Export','individual'=>'Individual'];
+        $typeColors = ['corporate_foreign'=>'bg-purple-500','corporate_local'=>'bg-blue-500','corporate_import'=>'bg-purple-500','corporate_export'=>'bg-amber-500','individual'=>'bg-gray-400'];
         @endphp
         @if($stats['total'] > 0)
         <div class="space-y-2">

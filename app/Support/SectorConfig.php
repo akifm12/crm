@@ -212,7 +212,7 @@ class SectorConfig
                 'investment'      => 'Investment returns',
                 'other'           => 'Other',
             ],
-            'declarations_corporate' => ['pep','source_of_funds','sanctions','ubo','beneficial_ownership'],
+            'declarations_corporate' => ['pep','source_of_funds','sanctions','ubo'],
             'declarations_individual'=> ['pep','source_of_funds','sanctions'],
             'risk_categories'     => ['customer','geographic','service','transaction','channel'],
             'extra_fields'        => [
@@ -221,18 +221,18 @@ class SectorConfig
                 'ultimate_purpose'     => ['label'=>'Ultimate purpose of company', 'type'=>'text'],
             ],
             'corporate_doc_types' => [
-                ['type'=>'trade_license',      'label'=>'Trade licence',                'has_expiry'=>true],
-                ['type'=>'moa',                'label'=>'Memorandum of Association',    'has_expiry'=>false],
-                ['type'=>'passport',           'label'=>'Passport (signatory)',         'has_expiry'=>true],
+                ['type'=>'trade_license',      'label'=>'Trade licence',                'has_expiry'=>true, 'mandatory'=>true],
+                ['type'=>'moa',                'label'=>'Memorandum of Association',    'has_expiry'=>false, 'mandatory'=>true],
+                ['type'=>'passport',           'label'=>'Passport (signatory)',         'has_expiry'=>true, 'mandatory'=>true],
                 ['type'=>'eid',                'label'=>'Emirates ID (signatory)',      'has_expiry'=>true],
                 ['type'=>'source_of_funds',    'label'=>'Source of funds evidence',    'has_expiry'=>false],
-                ['type'=>'ubo_register',       'label'=>'UBO register / declaration',  'has_expiry'=>false],
+                ['type'=>'ubo_register',       'label'=>'UBO register / declaration',  'has_expiry'=>false, 'mandatory'=>true],
                 ['type'=>'other',              'label'=>'Other',                        'has_expiry'=>false],
             ],
             'individual_doc_types' => [
-                ['type'=>'passport',           'label'=>'Passport',                     'has_expiry'=>true],
+                ['type'=>'passport',           'label'=>'Passport',                     'has_expiry'=>true, 'mandatory'=>true],
                 ['type'=>'eid',                'label'=>'Emirates ID',                  'has_expiry'=>true],
-                ['type'=>'source_of_funds',    'label'=>'Source of funds evidence',    'has_expiry'=>false],
+                ['type'=>'source_of_funds',    'label'=>'Source of funds evidence',    'has_expiry'=>false, 'mandatory'=>true],
                 ['type'=>'other',              'label'=>'Other',                        'has_expiry'=>false],
             ],
         ];

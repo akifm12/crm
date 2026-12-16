@@ -8,6 +8,7 @@
 
 @php
 $isCorporate = $client->client_type !== 'individual';
+$isCsp = \App\Support\ClientWorkflow::enabled($tenant);   // company services ask about services, not metals
 $saved = $client->risk_assessment_data ?? [];
 $fv = fn($key, $default = 0) => $saved['factors'][$key] ?? $default;
 
@@ -69,10 +70,12 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
         <div class="flex gap-6 text-center">
             <div><p class="text-xs text-gray-400 mb-1">Customer (30%)</p><p class="text-lg font-bold font-mono text-gray-700" x-text="catScores.customer.toFixed(1)">—</p></div>
             <div><p class="text-xs text-gray-400 mb-1">Geographic (25%)</p><p class="text-lg font-bold font-mono text-gray-700" x-text="catScores.geographic.toFixed(1)">—</p></div>
-            <div><p class="text-xs text-gray-400 mb-1">Product (20%)</p><p class="text-lg font-bold font-mono text-gray-700" x-text="catScores.product.toFixed(1)">—</p></div>
+            <div><p class="text-xs text-gray-400 mb-1">{{ $isCsp ? 'Service' : 'Product' }} (20%)</p><p class="text-lg font-bold font-mono text-gray-700" x-text="catScores.{{ $isCsp ? 'service' : 'product' }}.toFixed(1)">—</p></div>
             <div><p class="text-xs text-gray-400 mb-1">Transaction (15%)</p><p class="text-lg font-bold font-mono text-gray-700" x-text="catScores.transaction.toFixed(1)">—</p></div>
             <div><p class="text-xs text-gray-400 mb-1">Channel (5%)</p><p class="text-lg font-bold font-mono text-gray-700" x-text="catScores.channel.toFixed(1)">—</p></div>
+            @unless($isCsp)
             <div><p class="text-xs text-gray-400 mb-1">Supply chain (5%)</p><p class="text-lg font-bold font-mono text-gray-700" x-text="catScores.supply_chain.toFixed(1)">—</p></div>
+            @endunless
         </div>
     </div>
     {{-- Score bar --}}
@@ -143,6 +146,29 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
     ])
 
     {{-- ── 3. PRODUCT / SERVICE RISK ──────────────────────────────────── --}}
+    @if($isCsp)
+    @include('tenant._risk_section', [
+        'title'    => '3. Service risk',
+        'weight'   => '20%',
+        'category' => 'service',
+        'color'    => 'amber',
+        'factors'  => [
+            ['service_type',       'Services being provided',
+                [1 => 'Company secretarial or compliance support', 2 => 'Company formation or registered address', 3 => 'Nominee director / shareholder, or control of client funds'],
+                match($client->extra_data['service_type'] ?? null) { 'secretarial' => 1, 'nominee' => 3, default => 2 }
+            ],
+            ['service_purpose',    'Purpose of the company being served',
+                [1 => 'Clear operating business with a UAE presence', 2 => 'Holding or investment structure with a clear rationale', 3 => 'Unclear purpose or no apparent commercial reason'],
+                2
+            ],
+            ['service_anonymity',  'Scope for hiding ownership or control',
+                [1 => 'Owners manage the company directly', 2 => 'Some layering, fully documented', 3 => 'Nominees, bearer instruments or unverified controllers'],
+                1
+            ],
+        ],
+        'saved' => $fv,
+    ])
+    @else
     @include('tenant._risk_section', [
         'title'    => '3. Product / service risk',
         'weight'   => '20%',
@@ -165,6 +191,8 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
         'saved' => $fv,
     ])
 
+    @endif
+
     {{-- ── 4. TRANSACTION RISK ─────────────────────────────────────────── --}}
     @include('tenant._risk_section', [
         'title'    => '4. Transaction risk',
@@ -178,7 +206,7 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
             ],
             ['transaction_frequency', 'Transaction frequency',
                 [1 => '1–5 per month', 2 => '6–15 per month', 3 => 'More than 15 per month'],
-                match($client->expected_monthly_frequency) { '1-5' => 1, '6-15' => 2, default => 3 }
+                match($client->expected_monthly_frequency) { '1-5' => 1, '6-15' => 2, null => $isCsp ? 1 : 3, default => 3 }
             ],
             ['transaction_cash',      'Cash component',
                 [1 => 'No cash — bank transfers only', 2 => 'Occasional cash (below AED 55,000 threshold)', 3 => 'Frequent or large cash transactions'],
@@ -212,6 +240,7 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
     ])
 
     {{-- ── 6. SUPPLY CHAIN RISK ───────────────────────────────────────── --}}
+    @unless($isCsp)
     @include('tenant._risk_section', [
         'title'    => '6. Supply chain risk (DNFBP specific)',
         'weight'   => '5%',
@@ -233,6 +262,7 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
         ],
         'saved' => $fv,
     ])
+    @endunless
 
 </div>
 
@@ -292,7 +322,7 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
 <script>
 function riskForm() {
     return {
-        weights: { customer:0.30, geographic:0.25, product:0.20, transaction:0.15, channel:0.05, supply_chain:0.05 },
+        weights: { customer:0.30, geographic:0.25, {{ $isCsp ? 'service' : 'product' }}:0.20, transaction:0.15, channel:0.05{{ $isCsp ? '' : ', supply_chain:0.05' }} },
 
         get catScores() {
             const cats = {};

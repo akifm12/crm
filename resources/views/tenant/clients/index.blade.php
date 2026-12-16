@@ -158,6 +158,9 @@ $currentType = request('type', '');
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase hidden lg:table-cell">Screening</th>
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase hidden lg:table-cell">Added</th>
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase hidden lg:table-cell">Docs</th>
+                @if(\App\Support\ClientWorkflow::enabled($tenant))
+                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Next step</th>
+                @endif
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
                 <th class="px-4 py-3"></th>
             </tr>
@@ -234,6 +237,16 @@ $currentType = request('type', '');
                         </div>
                     @endif
                 </td>
+                @if(\App\Support\ClientWorkflow::enabled($tenant))
+                <td class="px-4 py-3">
+                    @php $next = \App\Support\ClientWorkflow::next($client, $tenant); @endphp
+                    @if($next)
+                    <a href="{{ $next['url'] }}" class="inline-block px-2.5 py-1 text-xs font-semibold text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-50 whitespace-nowrap">{{ $next['action'] }} →</a>
+                    @else
+                    <span class="text-xs font-semibold text-green-600">✓ Complete</span>
+                    @endif
+                </td>
+                @endif
                 <td class="px-4 py-3">
                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold {{ $client->statusBadgeColor() }}">
                         {{ ucfirst($client->status) }}
@@ -246,7 +259,7 @@ $currentType = request('type', '');
             </tr>
             @empty
             <tr>
-                <td colspan="9" class="px-4 py-16 text-center">
+                <td colspan="10" class="px-4 py-16 text-center">
                     <p class="text-gray-400 text-sm mb-3">No clients found.</p>
                     <a href="{{ route('tenant.clients.create', $tenant->slug) }}"
                        class="text-sm text-blue-600 hover:underline">Add your first client</a>
