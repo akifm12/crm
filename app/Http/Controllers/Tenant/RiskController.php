@@ -77,6 +77,11 @@ class RiskController extends Controller
 
         $overallScore = $totalWeight > 0 ? round($weightedTotal / $totalWeight, 2) : 0;
 
+        // A serious factor sets a minimum, whatever the average says
+        [$floor, $floorReasons] = \App\Support\RiskRules::floor($factors);
+        $weightedScore = $overallScore;
+        $overallScore  = max($overallScore, $floor);
+
         // Determine suggested rating
         $suggestedRating = match(true) {
             $overallScore >= 2.4 => 'high',
@@ -94,6 +99,8 @@ class RiskController extends Controller
             'factors'          => $factors,
             'category_scores'  => $categoryScores,
             'overall_score'    => $overallScore,
+            'weighted_score'   => $weightedScore,
+            'minimum_reasons'  => $floorReasons,
             'suggested_rating' => $suggestedRating,
             'final_rating'     => $finalRating,
             'override_reason'  => $request->input('override_reason'),

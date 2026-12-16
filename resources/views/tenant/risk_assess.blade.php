@@ -13,8 +13,9 @@ $saved = $client->risk_assessment_data ?? [];
 $fv = fn($key, $default = 0) => $saved['factors'][$key] ?? $default;
 
 // FATF high-risk countries (simplified list)
-$highRiskCountries = ['Afghanistan','Belarus','Burkina Faso','Cayman Islands','Democratic Republic of Congo','Haiti','Iran','Iraq','Libya','Mali','Myanmar','Nicaragua','North Korea','Panama','Russia','Somalia','South Sudan','Sudan','Syria','Uganda','Vanuatu','Yemen'];
-$mediumRiskCountries = ['Albania','Barbados','Botswana','Cambodia','Ghana','Jamaica','Jordan','Morocco','Pakistan','Philippines','Senegal','Turkey','UAE (certain exposure)'];
+// Countries are stored as two-letter codes; names are kept for older records
+$highRiskCountries = ['AF','BY','BF','KY','CD','HT','IR','IQ','LY','ML','MM','NI','KP','PA','RU','SO','SS','SD','SY','UG','VU','YE','Afghanistan','Belarus','Burkina Faso','Cayman Islands','Democratic Republic of Congo','Haiti','Iran','Iraq','Libya','Mali','Myanmar','Nicaragua','North Korea','Panama','Russia','Somalia','South Sudan','Sudan','Syria','Uganda','Vanuatu','Yemen'];
+$mediumRiskCountries = ['AL','BB','BW','KH','GH','JM','JO','MA','PK','PH','SN','TR','Albania','Barbados','Botswana','Cambodia','Ghana','Jamaica','Jordan','Morocco','Pakistan','Philippines','Senegal','Turkey','UAE (certain exposure)'];
 
 $clientCountry = $client->country_of_incorporation ?? $client->nationality ?? '';
 $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($clientCountry, $mediumRiskCountries) ? 2 : 1);
@@ -78,6 +79,8 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
             @endunless
         </div>
     </div>
+    <p class="mt-2 text-xs font-semibold" :class="scoreColor" x-show="raisedBy.length" x-cloak
+       x-text="'Raised to ' + suggestedRating.toUpperCase() + ' because of: ' + raisedBy.join(', ')"></p>
     {{-- Score bar --}}
     <div class="mt-2 bg-gradient-to-r from-green-200 via-amber-200 to-red-300 rounded-full h-3 relative">
         <div class="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white border-2 border-gray-700 shadow transition-all"
@@ -104,7 +107,7 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
             ],
             ['customer_pep',         'PEP status',
                 [1 => 'No PEP links', 2 => 'Former PEP or close associate', 3 => 'Current PEP or direct family'],
-                $client->pep_status ? 3 : 1
+                ($client->pep_status || $client->ubos->contains('pep_status', true)) ? 3 : 1
             ],
             ['customer_nationality', 'Nationality / country of incorporation risk',
                 [1 => 'Low risk country (FATF compliant)', 2 => 'Medium risk country (enhanced monitoring)', 3 => 'High risk / sanctioned country (FATF grey/black list)'],
@@ -341,7 +344,21 @@ function riskForm() {
             return cats;
         },
 
-        get score() {
+        rules: @json(['high' => \App\Support\RiskRules::FORCES_HIGH, 'medium' => \App\Support\RiskRules::FORCES_MEDIUM]),
+        triggered(list) { return Object.entries(list).filter(([k]) => this.picked[k] === 3).map(([, why]) => why); },
+        get floor() {
+            const high = this.triggered(this.rules.high), medium = this.triggered(this.rules.medium);
+            if (high.length || medium.length >= 2) return {{ \App\Support\RiskRules::HIGH_SCORE }};
+            return medium.length ? {{ \App\Support\RiskRules::MEDIUM_SCORE }} : 0;
+        },
+        // only say "raised" when the average alone would have rated lower
+        get raisedBy() {
+            const rate = s => s >= 2.4 ? 3 : s >= 1.7 ? 2 : 1;
+            return rate(this.floor) > rate(this.weighted) ? [...this.triggered(this.rules.high), ...this.triggered(this.rules.medium)] : [];
+        },
+        get score() { return Math.max(this.weighted, this.floor); },
+
+        get weighted() {
             const cats = this.catScores;
             let total = 0, weight = 0;
             for (const [cat, w] of Object.entries(this.weights)) {

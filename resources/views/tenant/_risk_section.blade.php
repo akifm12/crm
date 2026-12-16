@@ -29,7 +29,7 @@ $levels = [1 => ['Low', 'peer-checked:bg-green-600'], 2 => ['Medium', 'peer-chec
             </div>
             <div class="inline-flex flex-shrink-0 rounded-lg border border-gray-200 overflow-hidden divide-x divide-gray-200">
                 @foreach($options as $score => $desc)
-                <label class="cursor-pointer" title="{{ $desc }}">
+                <label class="relative cursor-pointer" title="{{ $desc }}">
                     <input type="radio" name="factors[{{ $key }}]" value="{{ $score }}" class="sr-only peer"
                            {{ $saved($key, $default) == $score ? 'checked' : '' }} @change="val = {{ $score }}">
                     <span class="block w-20 py-1.5 text-center text-xs font-semibold text-gray-500 hover:bg-gray-50 peer-checked:text-white peer-focus-visible:underline {{ $levels[$score][1] }}">{{ $levels[$score][0] }}</span>
