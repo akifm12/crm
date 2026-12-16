@@ -600,6 +600,13 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
             $docTypeKey     = $isCorporate ? 'corporate_doc_types' : 'individual_doc_types';
             $mandatoryTypes = collect($sector[$docTypeKey] ?? [])->where('mandatory', true);
             $uploadedTypes  = $documents->pluck('document_type')->unique();
+            // Bulk upload and imports use plain passport / Emirates ID types; count them for the role-specific ones.
+            if ($uploadedTypes->contains('passport')) {
+                $uploadedTypes = $uploadedTypes->merge(['shareholder_passport', 'signatory_passport']);
+            }
+            if ($uploadedTypes->intersect(['emirates_id', 'eid'])->isNotEmpty()) {
+                $uploadedTypes = $uploadedTypes->merge(['shareholder_eid', 'signatory_eid']);
+            }
             $missingDocs    = $mandatoryTypes->filter(fn($d) => !$uploadedTypes->contains($d['type']));
         @endphp
         @if($missingDocs->count() > 0 && $client->status === 'active')
