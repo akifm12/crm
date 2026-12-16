@@ -53,6 +53,11 @@ class ReportController extends Controller
             'business' => 'Business Operations', 'other' => 'Other',
         ];
 
+        $csp = \App\Support\ClientWorkflow::enabled($tenant);
+        if ($csp) $purposeLabels['trading'] = 'Trading';
+
+        $country = fn ($code) => $code ? (\App\Models\Country::find($code)?->country_name ?? $code) : '';
+
         $sofStr = function ($val) use ($sofLabels) {
             if (!$val) return null;
             return implode(', ', array_map(fn($v) => $sofLabels[$v] ?? ucwords(str_replace('_', ' ', $v)), (array) $val));
@@ -76,11 +81,11 @@ class ReportController extends Controller
             'risk_rating'    => $client->risk_rating ?? 'unrated',
             'next_review_date'  => $client->next_review_date?->format('d M Y'),
             'risk_assessed_at'  => $client->risk_assessed_at?->format('d M Y'),
-            'risk_assessed_by'  => $client->risk_assessed_by ?? '',
+            'risk_assessed_by'  => \App\Models\User::find($client->risk_assessed_by)?->name ?? '',
             'risk_notes'        => $client->risk_notes ?? '',
             'company_name'           => $client->company_name ?? '',
             'legal_form'             => $client->legal_form ?? '',
-            'country_of_incorporation' => $client->country_of_incorporation ?? '',
+            'country_of_incorporation' => $country($client->country_of_incorporation),
             'trade_license_no'       => $client->trade_license_no ?? '',
             'trade_license_validity' => ($client->trade_license_issue?->format('d M Y') ?? '—') . ' to ' . ($client->trade_license_expiry?->format('d M Y') ?? '—'),
             'trn_number'             => $client->trn_number ?? '',
@@ -91,7 +96,7 @@ class ReportController extends Controller
             'website'                => $client->website ?? '',
             'full_name'      => $client->full_name ?? '',
             'name_arabic'    => $client->name_arabic ?? '',
-            'nationality'    => $client->nationality ?? '',
+            'nationality'    => $country($client->nationality),
             'dob'            => $client->dob?->format('d M Y'),
             'passport_number'=> $client->passport_number ?? '',
             'passport_expiry'=> $client->passport_expiry?->format('d M Y'),
@@ -114,7 +119,7 @@ class ReportController extends Controller
             'signatories'  => $client->signatories->map(fn($s) => [
                 'full_name'       => $s->full_name ?? '',
                 'position'        => $s->position ?? '',
-                'nationality'     => $s->nationality ?? '',
+                'nationality'     => $country($s->nationality),
                 'dob'             => $s->dob?->format('d M Y'),
                 'passport_number' => $s->passport_number ?? '',
                 'passport_expiry' => $s->passport_expiry?->format('d M Y'),
@@ -123,7 +128,7 @@ class ReportController extends Controller
             'shareholders' => $client->shareholders->map(fn($s) => [
                 'name'                 => $s->name ?? '',
                 'shareholder_type'     => ucfirst($s->shareholder_type ?? ''),
-                'nationality'          => $s->nationality ?? '',
+                'nationality'          => $country($s->nationality),
                 'ownership_percentage' => $s->ownership_percentage,
                 'is_ubo'               => (bool) $s->is_ubo,
                 'passport_number'      => $s->passport_number ?? '',
@@ -134,6 +139,7 @@ class ReportController extends Controller
             'signatory_title' => $sig?->position ?? 'Client / Authorized Signatory',
             'mlro_name'       => $tenant->mlro_name ?? '',
             'questionnaire'   => $client->questionnaire ?? null,
+            'declaration'     => $csp ? \App\Support\CspDeclaration::clauses(! $isCorp, $tenant->name) : null,
         ];
     }
 
@@ -159,6 +165,7 @@ class ReportController extends Controller
 
         return [
             'blank'     => true,
+            'declaration' => \App\Support\ClientWorkflow::enabled($tenant) ? \App\Support\CspDeclaration::clauses(! $isCorp, $tenant->name) : null,
             'ref'       => 'KYC-TEMPLATE',
             'generated' => now()->format('d M Y'),
             ...$this->logoDataFor($tenant),
@@ -373,8 +380,11 @@ class ReportController extends Controller
         $client->load(['signatories', 'shareholders', 'ubos']);
 
         $sig = $client->signatories->first();
+        $csp = \App\Support\ClientWorkflow::enabled($tenant);
 
         $data = json_encode([
+            'title'           => \App\Support\CspDeclaration::TITLE,
+            'clauses'         => $csp ? \App\Support\CspDeclaration::clauses($client->client_type === 'individual', $tenant->name) : null,
             'client_name'     => $client->client_type !== 'individual' ? $client->company_name : $client->full_name,
             'client_type'     => $client->client_type,
             'sector'          => $tenant->business_type ?? 'gold',
@@ -396,7 +406,7 @@ class ReportController extends Controller
 
         $filename   = 'DECLARATION-' . Str::upper(Str::slug($client->displayName())) . '.docx';
         $outPath    = storage_path("app/tmp/{$filename}");
-        $scriptPath = base_path('scripts/generate-combined-declaration-universal.cjs');
+        $scriptPath = base_path($csp ? 'scripts/generate-csp-declaration.cjs' : 'scripts/generate-combined-declaration-universal.cjs');
 
         if (!file_exists(dirname($outPath))) {
             mkdir(dirname($outPath), 0755, true);
@@ -422,6 +432,10 @@ class ReportController extends Controller
     {
         $tenant = app('tenant');
         abort_if($client->tenant_id !== $tenant->id, 404);
+        // CSP portals have one declaration only
+        if (\App\Support\ClientWorkflow::enabled($tenant)) {
+            return redirect()->route('tenant.clients.declaration.combined', [$slug, $client->id]);
+        }
         $client->load(['signatories', 'shareholders', 'ubos']);
 
         // All possible declaration types across all sectors

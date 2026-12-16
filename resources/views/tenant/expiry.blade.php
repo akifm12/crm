@@ -23,6 +23,7 @@ $tabs = [
     'passport' => ['label' => 'Shareholder passports','icon' => '📘'],
     'docs'     => ['label' => 'Client documents',     'icon' => '📄'],
 ];
+if (\App\Support\ClientWorkflow::enabled($tenant)) unset($tabs['ejari']);
 @endphp
 
 {{-- Tab bar --}}

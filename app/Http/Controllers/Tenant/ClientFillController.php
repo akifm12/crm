@@ -175,6 +175,7 @@ class ClientFillController extends Controller
             'purpose_of_relationship'  => $request->purpose_of_relationship,
             'risk_rating'              => \App\Support\ClientWorkflow::enabled(app('tenant')) ? null : 'low',
             'cdd_type'                 => 'standard',
+            'decl_master_signed'       => $request->has('decl_master_signed') ? 1 : 0,
             'decl_pep'                 => $request->has('decl_pep') ? 1 : 0,
             'decl_source_of_funds'     => $request->has('decl_source_of_funds') ? 1 : 0,
             'decl_sanctions'           => $request->has('decl_sanctions') ? 1 : 0,

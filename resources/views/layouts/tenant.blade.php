@@ -135,6 +135,7 @@
             </div>
         </div>
 
+        @unless(\App\Support\ClientWorkflow::enabled($tenant))
         {{-- goAML --}}
         <a href="{{ route('tenant.goaml', $slug) }}"
            class="nav-link {{ request()->routeIs('tenant.goaml') ? 'active' : '' }}">
@@ -143,6 +144,7 @@
             </svg>
             goAML reports
         </a>
+        @endunless
 
         {{-- TFS Submissions --}}
         <a href="{{ route('tenant.tfs.index', $slug) }}"

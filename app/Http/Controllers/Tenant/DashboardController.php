@@ -143,6 +143,12 @@ class DashboardController extends Controller
             'typeBreakdown'
         );
 
+        // Ejari is not tracked by company service providers
+        $csp = \App\Support\ClientWorkflow::enabled($tenant);
+        if ($csp) {
+            $stats = array_merge($stats, ['ejariMissing' => 0, 'ejariExpired' => 0, 'ejariExpiring' => 0, 'ejariNoFile' => 0]);
+        }
+
         // ── Alert lists ───────────────────────────────────────────────────────
         $expiry_alerts = BullionClient::where('tenant_id', $tid)->whereIn('status', ['active', 'pending'])
             ->where('client_type', '!=', 'individual')

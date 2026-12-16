@@ -297,8 +297,12 @@
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             @include('tenant.clients._select', ['name'=>'legal_form','label'=>'Legal form','options'=>['LLC'=>'LLC','Sole Establishment'=>'Sole Establishment','Free Zone LLC'=>'Free Zone LLC','Free Zone Establishment'=>'Free Zone Establishment','Public Joint Stock'=>'Public Joint Stock','Branch'=>'Branch of Foreign Company','Other'=>'Other']])
+            @unless(\App\Support\ClientWorkflow::enabled($tenant))
             @include('tenant.clients._field', ['name'=>'ejari_number','label'=>'Ejari number'])
+            @endunless
+                @unless(\App\Support\ClientWorkflow::enabled($tenant))
                 @include('tenant.clients._field', ['name'=>'ejari_expiry','label'=>'Ejari expiry date','type'=>'date'])
+                @endunless
             @include('tenant.clients._country', ['name'=>'country_of_incorporation','label'=>'Country of incorporation','required'=>true,'value'=>'AE'])
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -858,7 +862,6 @@
             @php
             $corpDocs = [
                 ['type'=>'trade_license',       'label'=>'Trade licence',                    'required'=>true,  'has_expiry'=>true],
-                ['type'=>'ejari',               'label'=>'Ejari / tenancy contract',          'required'=>false, 'has_expiry'=>true],
                 ['type'=>'moa',                 'label'=>'Memorandum of Association (MoA)',   'required'=>true,  'has_expiry'=>false],
                 ['type'=>'certificate_incorp',  'label'=>'Certificate of incorporation',      'required'=>true,  'has_expiry'=>false],
                 ['type'=>'signatory_passport',  'label'=>'Authorised signatory passport',     'required'=>true,  'has_expiry'=>true, 'multi'=>true],
@@ -870,6 +873,7 @@
                 ['type'=>'bank_statement',      'label'=>'Bank statement (3 months)',          'required'=>false, 'has_expiry'=>false],
                 ['type'=>'other',               'label'=>'Other / additional document',        'required'=>false, 'has_expiry'=>false],
             ];
+            if (! \App\Support\ClientWorkflow::enabled($tenant)) array_splice($corpDocs, 1, 0, [['type'=>'ejari', 'label'=>'Ejari / tenancy contract', 'required'=>false, 'has_expiry'=>true]]);
             @endphp
             @foreach($corpDocs as $doc)
             @if(!empty($doc['multi']))

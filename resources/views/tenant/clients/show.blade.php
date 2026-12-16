@@ -125,6 +125,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
         Trade licence expiring on {{ $client->trade_license_expiry?->format('d M Y') ?? '—' }}.
     </div>
     @endif
+    @unless(\App\Support\ClientWorkflow::enabled($tenant))
     @if($client->isEjariExpired())
     <div class="mt-2 flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
@@ -136,6 +137,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
         Ejari expiring on {{ $client->ejari_expiry?->format('d M Y') ?? '—' }}.
     </div>
     @endif
+    @endunless
     @if($client->isReviewDue())
     <div class="mt-2 flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-700">
         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -195,11 +197,13 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
             KYC Word
         </a>
+        @unless(\App\Support\ClientWorkflow::enabled($tenant))
         <a href="{{ route('tenant.goaml.create', $tenant->slug) }}?client={{ $client->id }}"
            class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition whitespace-nowrap flex-shrink-0">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             File DPMSR
         </a>
+        @endunless
     </div>
 
     {{-- ── OVERVIEW ──────────────────────────────────────────────────────────── --}}
@@ -222,8 +226,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                                 ['Country',          $countryName($client->country_of_incorporation)],
                                 ['Business activity',$client->business_activity],
                                 ['TRN',              $client->trn_number],
-                                ['Ejari',            $client->ejari_number],
-                                ['Ejari expiry',     $client->ejari_expiry?->format('d M Y')],
+                                ...(\App\Support\ClientWorkflow::enabled($tenant) ? [] : [['Ejari', $client->ejari_number], ['Ejari expiry', $client->ejari_expiry?->format('d M Y')]]),
                                 ['Email',            $client->email],
                                 ['Phone',            $client->phone],
                                 ['Website',          $client->website],
@@ -561,7 +564,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                             <td class="px-5 py-3 text-gray-500 text-xs">{{ $txn->notes ?? '' }}</td>
                             <td class="px-5 py-3 text-right">
                                 <div class="flex items-center justify-end gap-3">
-                                    @if(($txn->invoice_amount ?? 0) >= 55000)
+                                    @if(($txn->invoice_amount ?? 0) >= 55000 && ! \App\Support\ClientWorkflow::enabled($tenant))
                                     <a href="{{ route('tenant.goaml.create', $tenant->slug) }}?client={{ $client->id }}&invoice={{ urlencode($txn->invoice_number ?? '') }}&amount={{ $txn->invoice_amount }}&date={{ $txn->visit_date?->format('Y-m-d') }}&type={{ $txn->transaction_type }}"
                                        class="text-xs px-2 py-1 rounded bg-green-600 text-white hover:bg-green-700 whitespace-nowrap">
                                         File DPMSR
@@ -1339,6 +1342,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
             </div>
         </div>
 
+        @unless(\App\Support\ClientWorkflow::enabled($tenant))
         {{-- ── PART C: COUNTERPARTY & BUSINESS PROFILE ────────────────────── --}}
         <div class="bg-white rounded-xl border border-gray-200 mb-5">
             <div class="px-5 py-3 border-b border-gray-100 bg-gray-50 rounded-t-xl">
@@ -1404,6 +1408,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
 
             </div>
         </div>
+        @endunless
 
         @endif {{-- end isCorporate --}}
     </form>
@@ -1411,6 +1416,28 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
 
     {{-- ── DECLARATIONS ──────────────────────────────────────────────────────── --}}
     <div x-show="tab==='declarations'" x-cloak>
+    @if(\App\Support\ClientWorkflow::enabled($tenant))
+    <form method="POST" action="{{ route('tenant.clients.declarations', [$tenant->slug, $client->id]) }}" class="bg-white rounded-xl border border-gray-200 p-5">
+        @csrf @method('PATCH')
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h3 class="text-sm font-semibold text-gray-800">{{ \App\Support\CspDeclaration::TITLE }}</h3>
+            <a href="{{ route('tenant.clients.declaration.combined', [$tenant->slug, $client->id]) }}"
+               class="px-4 py-2 text-sm font-semibold text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-50">Download for signature</a>
+        </div>
+        <ol class="list-decimal pl-5 space-y-2 text-sm text-gray-600">
+            @foreach(\App\Support\CspDeclaration::clauses(! $isCorporate, $tenant->name) as [$heading, $text])
+            <li><span class="font-semibold text-gray-800">{{ $heading }}.</span> {{ $text }}</li>
+            @endforeach
+        </ol>
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+            <label class="flex items-center gap-2 text-sm font-medium text-gray-800 cursor-pointer">
+                <input type="checkbox" name="decl_master_signed" value="1" class="w-5 h-5 rounded border-gray-300 text-blue-600" {{ $client->decl_master_signed ? 'checked' : '' }}>
+                Signed declaration received
+            </label>
+            <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700">Save</button>
+        </div>
+    </form>
+    @else
         <form method="POST" action="{{ route('tenant.clients.declarations', [$tenant->slug, $client->id]) }}">
             @csrf @method('PATCH')
             <div class="bg-white rounded-xl border border-gray-200 mb-5">
@@ -1511,6 +1538,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                 </div>
             </div>
         </form>
+    @endif
     </div>
 
 </div>{{-- end tabs --}}

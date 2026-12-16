@@ -174,11 +174,13 @@
                     <input type="text" name="website"
                            class="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
+                @unless(\App\Support\ClientWorkflow::enabled($tenant))
                 <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1">Ejari number</label>
                     <input type="text" name="ejari_number"
                            class="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
+                @endunless
                 <div class="md:col-span-2">
                     <label class="block text-xs font-medium text-gray-600 mb-1">Registered address</label>
                     <textarea name="registered_address" rows="2"
@@ -417,7 +419,7 @@
             <div x-show="clientType !== 'individual'">
                 @foreach([
                     ['trade_license','Trade licence','true', false],
-                    ['ejari','Ejari / tenancy contract','false', false],
+                    ...(\App\Support\ClientWorkflow::enabled($tenant) ? [] : [['ejari','Ejari / tenancy contract','false', false]]),
                     ['moa','Memorandum of Association (MoA)','true', false],
                     ['passport','Authorised signatory passport','true', false],
                     ['eid','Emirates ID (signatory)','false', false],
@@ -571,6 +573,7 @@
             </div>
         </div>
 
+        @unless(\App\Support\ClientWorkflow::enabled($tenant))
         {{-- Part C --}}
         <div>
             <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">C — Counterparty &amp; Business Profile</p>
@@ -620,6 +623,7 @@
 
             </div>
         </div>
+        @endunless
 
         </div>
     </div>
@@ -631,6 +635,19 @@
             <p class="text-xs text-gray-400 mt-0.5">Please read and confirm each declaration</p>
         </div>
         <div class="p-5 space-y-3">
+            @if(\App\Support\ClientWorkflow::enabled($tenant))
+            @foreach([false => "clientType !== 'individual'", true => "clientType === 'individual'"] as $individual => $show)
+            <ol class="list-decimal pl-5 space-y-2 text-sm text-gray-600" x-show="{{ $show }}">
+                @foreach(\App\Support\CspDeclaration::clauses((bool) $individual, $tenant->name) as [$heading, $text])
+                <li><span class="font-semibold text-gray-800">{{ $heading }}.</span> {{ $text }}</li>
+                @endforeach
+            </ol>
+            @endforeach
+            <label class="flex items-start gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
+                <input type="checkbox" name="decl_master_signed" value="1" class="rounded border-gray-300 text-blue-600 mt-0.5 w-5 h-5 flex-shrink-0">
+                <span class="text-sm font-semibold text-gray-800">I agree to this declaration</span>
+            </label>
+            @else
             @php
             $corpDecls = $sector['declarations_corporate'] ?? ['pep','source_of_funds','sanctions','ubo'];
             $indDecls  = $sector['declarations_individual'] ?? ['pep','source_of_funds','sanctions'];
@@ -663,6 +680,7 @@
                 </div>
             </label>
             @endforeach
+            @endif
         </div>
     </div>
 

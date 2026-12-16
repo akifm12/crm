@@ -62,8 +62,12 @@ $typeLabels  = $sector['client_types'] ?? ['corporate_local'=>'Corporate — Loc
                 @include('tenant.clients._field', ['name'=>'trade_license_expiry','label'=>'Licence expiry date','type'=>'date','value'=>$client->trade_license_expiry?->format('Y-m-d')])
                 @include('tenant.clients._field', ['name'=>'trn_number','label'=>'TRN number','value'=>$client->trn_number])
                 @include('tenant.clients._field', ['name'=>'invoice_code','label'=>'Invoice code (optional — e.g. "GGS")','value'=>$client->invoice_code])
+                @unless(\App\Support\ClientWorkflow::enabled($tenant))
                 @include('tenant.clients._field', ['name'=>'ejari_number','label'=>'Ejari number','value'=>$client->ejari_number])
+                @endunless
+                @unless(\App\Support\ClientWorkflow::enabled($tenant))
                 @include('tenant.clients._field', ['name'=>'ejari_expiry','label'=>'Ejari expiry date','type'=>'date','value'=>$client->ejari_expiry?->format('Y-m-d')])
+                @endunless
                 @include('tenant.clients._select', ['name'=>'legal_form','label'=>'Legal form','value'=>$client->legal_form,'options'=>['LLC'=>'LLC','FZE'=>'FZE','FZCO'=>'FZCO','Sole Establishment'=>'Sole Establishment','Civil Company'=>'Civil Company','Branch'=>'Branch (Foreign)','Other'=>'Other']])
                 @include('tenant.clients._country', ['name'=>'country_of_incorporation','label'=>'Country of incorporation','required'=>true,'value'=>$client->country_of_incorporation])
                 @include('tenant.clients._field', ['name'=>'business_activity','label'=>'Business activity','required'=>true,'value'=>$client->business_activity])
@@ -400,6 +404,13 @@ $typeLabels  = $sector['client_types'] ?? ['corporate_local'=>'Corporate — Loc
         <div class="bg-white rounded-xl border border-gray-200 p-5">
             <h3 class="text-sm font-semibold text-gray-700 pb-2 border-b border-gray-100 mb-4">Declarations</h3>
             <div class="space-y-3">
+                @if(\App\Support\ClientWorkflow::enabled($tenant))
+                <input type="hidden" name="decl_master_signed" value="0">
+                <label class="flex items-center justify-between p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                    <span class="text-sm font-medium text-gray-800">Signed client declaration received</span>
+                    <input type="checkbox" name="decl_master_signed" value="1" {{ $client->decl_master_signed ? 'checked' : '' }} class="w-5 h-5 rounded border-gray-300 text-blue-600 ml-4">
+                </label>
+                @else
                 @foreach([
                     ['decl_pep',            'Declaration 1 — PEP',                 'Politically Exposed Person declaration'],
                     ['decl_supply_chain',   'Declaration 2 — Gold supply chain',   'Supply chain sourcing declaration'],
@@ -418,6 +429,7 @@ $typeLabels  = $sector['client_types'] ?? ['corporate_local'=>'Corporate — Loc
                            class="w-5 h-5 rounded border-gray-300 text-blue-600 ml-4">
                 </label>
                 @endforeach
+                @endif
             </div>
         </div>
     </div>

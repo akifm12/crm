@@ -334,6 +334,7 @@ const isCorp   = d.is_corp;
 const body     = [];
 const sector   = (d.sector || 'gold').toLowerCase();
 const isGold   = sector === 'gold' || sector === 'bullion' || sector === 'precious_metals';
+const isCsp    = sector === 'company_services';
 
 // Sanctions lists
 const sanctionsList = [
@@ -465,8 +466,8 @@ if (isCorp) {
             infoRow('Trade License No.',         val(d.trade_license_no),           true),
             infoRow('Trade License Validity',    val(d.trade_license_validity)),
             infoRow('VAT / TRN',                 val(d.trn_number),                 true),
-            infoRow('Ejari No.',                 val(d.ejari_number)),
-            d.ejari_expiry ? infoRow('Ejari Expiry',     val(d.ejari_expiry),       true) : null,
+            isCsp ? null : infoRow('Ejari No.',  val(d.ejari_number)),
+            !isCsp && d.ejari_expiry ? infoRow('Ejari Expiry',     val(d.ejari_expiry),       true) : null,
             infoRow('Business Activity',         val(d.business_activity)),
             infoRow('Registered Address',        val(d.registered_address),         true),
             infoRow('Email',                     val(d.email)),
@@ -645,6 +646,8 @@ if (isCorp) {
         gap(6),
     );
 
+    // Counterparty profile is about goods and suppliers — not asked by company service providers
+    if (!isCsp) {
     // ════════════════════════════════════════════════════════════════════════════
     // SECTION 8 — COUNTERPARTY & BUSINESS PROFILE (corporate only)
     // ════════════════════════════════════════════════════════════════════════════
@@ -668,6 +671,7 @@ if (isCorp) {
     ].filter(Boolean);
 
     body.push(qTable(cpQs));
+    }
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
@@ -676,6 +680,17 @@ if (isCorp) {
 body.push(new Paragraph({ children: [new PageBreak()], spacing: { after: 0 } }));
 body.push(...sectionHeading('Declarations & Undertakings'));
 
+if (d.declaration) {
+    body.push(para(run(
+        'The undersigned, on behalf of ' + (isCorp ? d.company_name || d.client_name : d.full_name || d.client_name) + ', declares that:',
+        { size: hp(10) }), { spacing: { after: pt(8) } }));
+    d.declaration.forEach(([heading, text], i) => body.push(new Paragraph({
+        children: [run(`${i + 1}.  ${heading}. `, { size: hp(10), bold: true }), run(text, { size: hp(10) })],
+        alignment: AlignmentType.JUSTIFIED,
+        indent: { left: pt(18), hanging: pt(18) },
+        spacing: { after: pt(6) },
+    })));
+} else {
 body.push(
     para(run(
         'The following declarations are made by the undersigned on behalf of ' +
@@ -721,6 +736,7 @@ const finalNum = isCorp ? (isGold ? 6 : 5) : 4;
 const generalText = `The undersigned confirms that all information provided in this Client Due Diligence Pack is true, complete, and accurate to the best of their knowledge and belief as of the date of signing. The undersigned acknowledges that ${d.tenant_name} is required by law to collect and verify this information for the purposes of AML/CFT compliance under UAE Federal Decree-Law No. 20 of 2018 and its implementing regulations. The undersigned undertakes to promptly notify ${d.tenant_name} of any material changes to the information provided herein, including changes in ownership structure, business activity, address, source of funds, or any other information that may affect the risk profile of this relationship.`;
 
 body.push(...declarationBlock(`${finalNum}. General Undertaking`, generalText));
+}
 body.push(gap(12));
 
 // ════════════════════════════════════════════════════════════════════════════════

@@ -55,11 +55,6 @@ class ClientWorkflow
             }
         }
 
-        // 5. Declarations for this client type
-        $sector = SectorConfig::get($tenant->business_type);
-        $declarations = $sector[$individual ? 'declarations_individual' : 'declarations_corporate'] ?? [];
-        $unsigned = collect($declarations)->reject(fn ($d) => (bool) $client->{"decl_{$d}"})->count();
-
         return [
             ['key' => 'details', 'label' => 'Client details', 'done' => $hasDetails,
              'detail' => $individual ? 'Add name and ID number' : 'Add shareholders or signatories',
@@ -73,8 +68,8 @@ class ClientWorkflow
             ['key' => 'risk', 'label' => 'Risk rating', 'done' => (bool) $client->risk_assessed_at,
              'detail' => 'Risk assessment not done', 'action' => 'Assess risk',
              'url' => route('tenant.risk.assess', [$tenant->slug, $client->id])],
-            ['key' => 'declarations', 'label' => 'Declarations', 'done' => $unsigned === 0,
-             'detail' => "{$unsigned} declaration(s) not received", 'action' => 'Record declarations', 'url' => $show('declarations')],
+            ['key' => 'declarations', 'label' => 'Declaration', 'done' => (bool) $client->decl_master_signed,
+             'detail' => 'Signed client declaration not received', 'action' => 'Record declaration', 'url' => $show('declarations')],
             ['key' => 'approve', 'label' => 'Approve', 'done' => $client->status === 'active',
              'detail' => 'Ready for approval', 'action' => 'Approve client', 'url' => $show('overview')],
         ];

@@ -84,6 +84,8 @@ class GoamlController extends Controller
     public function store(Request $request)
     {
         $tenant = app('tenant');
+        // The XML built here is for dealers in precious metals
+        abort_if(\App\Support\ClientWorkflow::enabled($tenant), 404);
         $config = GoamlStaticConfig::where('tenant_id', $tenant->id)->firstOrFail();
 
         $request->validate([
