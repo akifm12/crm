@@ -306,6 +306,21 @@ class ReportController extends Controller
 
         $allResults = $client->screening_result['all_results'] ?? null;
 
+        // Screened through Sentinel: show Sentinel's own report for every person screened
+        $summaries = $allResults ? array_column($allResults, 'summary') : array_filter([$client->screening_result]);
+        $caseIds   = array_filter(array_column($summaries, 'case_id'));
+        if ($caseIds && count($caseIds) === count($summaries)) {
+            $sentinel = app(\App\Services\SentinelService::class);
+            $reports  = [];
+            foreach ($caseIds as $caseId) {
+                abort_unless($sentinel->caseFor($caseId, $tenant), 404);
+                $html = $sentinel->reportHtml($caseId, auth()->user()->name);
+                abort_unless($html, 503, 'The screening report is temporarily unavailable. Please try again.');
+                $reports[] = $html;
+            }
+            return response($sentinel::combineReports($reports))->header('Content-Type', 'text/html; charset=UTF-8');
+        }
+
         // Fallback — if old format, wrap main result only
         if (!$allResults && $client->screening_result) {
             $allResults = [[

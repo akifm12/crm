@@ -174,6 +174,25 @@ class SentinelService
         return $response->successful() ? $response->body() : null;
     }
 
+    /** Several reports (e.g. a company and its shareholders) as one printable document. */
+    public static function combineReports(array $reports): string
+    {
+        $first = array_shift($reports);
+        if (!$reports) return $first;
+
+        $pages = '';
+        foreach ($reports as $html) {
+            $from = strpos($html, '<div class="page">');
+            $to   = strrpos($html, '</body>');
+            if ($from !== false && $to !== false) $pages .= substr($html, $from, $to - $from);
+        }
+        // The printed footer carries one case number; each section already shows its own
+        $first = preg_replace('/content: "[\w-]+ · Confidential"/u', 'content: "Confidential"', $first);
+        $first = str_replace('</head>', '<style>.page + .page { break-before: page; }</style></head>', $first);
+
+        return str_replace('</body>', $pages . '</body>', $first);
+    }
+
     /**
      * Pull Blue Arrow's review decisions from Sentinel into the tenant's screening
      * history and client profiles. Returns the number of screening logs updated.
