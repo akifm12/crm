@@ -140,6 +140,7 @@ class ReportController extends Controller
             'mlro_name'       => $tenant->mlro_name ?? '',
             'questionnaire'   => $client->questionnaire ?? null,
             'declaration'     => $csp ? \App\Support\CspDeclaration::clauses(! $isCorp, $tenant->name) : null,
+            'closing'         => \App\Support\CspDeclaration::closing($tenant->name),
         ];
     }
 
@@ -166,6 +167,7 @@ class ReportController extends Controller
         return [
             'blank'     => true,
             'declaration' => \App\Support\ClientWorkflow::enabled($tenant) ? \App\Support\CspDeclaration::clauses(! $isCorp, $tenant->name) : null,
+            'closing'     => \App\Support\CspDeclaration::closing($tenant->name),
             'ref'       => 'KYC-TEMPLATE',
             'generated' => now()->format('d M Y'),
             ...$this->logoDataFor($tenant),
@@ -384,13 +386,14 @@ class ReportController extends Controller
 
         $data = json_encode([
             'title'           => \App\Support\CspDeclaration::TITLE,
+            'closing'         => \App\Support\CspDeclaration::closing($tenant->name),
             'clauses'         => $csp ? \App\Support\CspDeclaration::clauses($client->client_type === 'individual', $tenant->name) : null,
             'client_name'     => $client->client_type !== 'individual' ? $client->company_name : $client->full_name,
             'client_type'     => $client->client_type,
             'sector'          => $tenant->business_type ?? 'gold',
             'trade_license'   => $client->trade_license_no ?? $client->passport_number ?? '',
-            'country'         => $client->country_of_incorporation ?? $client->nationality ?? '',
-			'director_nationality' => $sig?->nationality ?? $client->nationality ?? '',
+            'country'         => ($code = $client->country_of_incorporation ?? $client->nationality) ? (\App\Models\Country::find($code)?->country_name ?? $code) : '',
+			'director_nationality' => ($nat = $sig?->nationality ?? $client->nationality) ? (\App\Models\Country::find($nat)?->country_name ?? $nat) : '',
             'signatory_name'  => $sig?->full_name ?? $client->displayName(),
             'signatory_title' => $sig?->position ?? 'Authorised Signatory',
             'mlro_name'       => $tenant->mlro_name ?? '',

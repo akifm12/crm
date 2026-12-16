@@ -76,7 +76,9 @@ class GoamlController extends Controller
             'type'     => $request->input('type'),
         ];
 
-        return view('tenant.goaml.create', compact('tenant', 'config', 'client', 'clients', 'countries', 'prefill'));
+        $view = \App\Support\ClientWorkflow::enabled($tenant) ? 'tenant.goaml.create_suspicion' : 'tenant.goaml.create';
+
+        return view($view, compact('tenant', 'config', 'client', 'clients', 'countries', 'prefill'));
     }
 
     // ── Generate XML + save record ─────────────────────────────────────────
@@ -84,8 +86,10 @@ class GoamlController extends Controller
     public function store(Request $request)
     {
         $tenant = app('tenant');
-        // The XML built here is for dealers in precious metals
-        abort_if(\App\Support\ClientWorkflow::enabled($tenant), 404);
+        // Company service providers file STR / SAR only, with no goods or weights
+        if (\App\Support\ClientWorkflow::enabled($tenant)) {
+            return $this->storeSuspicion($request, $tenant);
+        }
         $config = GoamlStaticConfig::where('tenant_id', $tenant->id)->firstOrFail();
 
         $request->validate([
@@ -298,6 +302,169 @@ class GoamlController extends Controller
         return redirect()
             ->route('tenant.goaml.download', [$tenant->slug, $saved->id])
             ->with('success', "{$reportCode} report generated — {$filename}");
+    }
+
+    // ── STR / SAR for company service providers ────────────────────────────
+
+    private function storeSuspicion(Request $request, $tenant)
+    {
+        $config = GoamlStaticConfig::where('tenant_id', $tenant->id)->firstOrFail();
+
+        $data = $request->validate([
+            'bullion_client_id' => 'required|integer',
+            'report_type'       => 'required|in:STR,SAR',
+            'entity_reference'  => 'required|string|max:100',
+            'registration_date' => 'required|date|before_or_equal:today',
+            'reason'            => 'required|string|max:4000',
+            'action'            => 'required|string|max:4000',
+            'indicators'        => ['required', 'string', 'max:200', 'regex:/^[A-Za-z0-9_\-\s,]+$/'],
+            'comments'          => 'nullable|string|max:4000',
+        ]);
+
+        $client = BullionClient::where('tenant_id', $tenant->id)
+            ->with(['signatories', 'shareholders'])
+            ->findOrFail($data['bullion_client_id']);
+
+        [$subject, $missing] = $this->subjectFor($client);
+        if ($missing) {
+            return back()->withInput()->withErrors(['client' => 'Add these to the client profile first: ' . implode(', ', $missing)]);
+        }
+
+        $xml = new \DOMDocument('1.0', 'utf-8');
+        $xml->formatOutput = true;
+        $add = function (\DOMNode $parent, string $name, $value = null) use ($xml) {
+            $node = $xml->createElement($name);
+            if ($value !== null) $node->appendChild($xml->createTextNode((string) $value));
+            return $parent->appendChild($node);
+        };
+        $phone = function (\DOMNode $parent, string $number) use ($add) {
+            $p = $add($add($parent, 'phones'), 'phone');
+            $add($p, 'tph_contact_type', 'BU');
+            $add($p, 'tph_communication_type', 'L');
+            $add($p, 'tph_number', $number);
+        };
+        $person = function (\DOMNode $node, array $p) use ($add, $phone) {
+            foreach (['first_name', 'last_name', 'birthdate', 'passport_number', 'passport_country', 'id_number', 'nationality1', 'residence'] as $k) {
+                $add($node, $k, $p[$k]);
+            }
+            $phone($node, $p['phone']);
+        };
+
+        $report = $add($xml, 'report');
+        foreach ([
+            'rentity_id'          => $config->rentity_id,
+            'submission_code'     => 'E',
+            'report_code'         => $data['report_type'],
+            'entity_reference'    => $data['entity_reference'],
+            'submission_date'     => now()->format('Y-m-d\TH:i:s'),
+            'currency_code_local' => 'AED',
+        ] as $k => $v) $add($report, $k, $v);
+
+        $rp = $add($report, 'reporting_person');
+        foreach (['gender', 'first_name', 'last_name', 'ssn', 'id_number', 'nationality' => 'nationality1', 'email', 'occupation'] as $from => $to) {
+            $add($rp, $to, $config->{'mlro_' . (is_string($from) ? $from : $to)});
+        }
+
+        $loc = $add($report, 'location');
+        foreach ([
+            'address_type' => 'BU',
+            'address'      => $config->entity_address,
+            'city'         => $config->entity_city,
+            'country_code' => $config->entity_country_code,
+            'state'        => $config->entity_state ?? $config->entity_city,
+        ] as $k => $v) $add($loc, $k, $v);
+
+        $add($report, 'reason', $data['reason']);
+        $add($report, 'action', $data['action']);
+
+        $party = $add($add($add($report, 'activity'), 'report_parties'), 'report_party');
+        if ($client->client_type === 'individual') {
+            $person($add($party, 'person'), $subject);
+        } else {
+            $entity = $add($party, 'entity');
+            foreach (['name', 'commercial_name', 'incorporation_number'] as $k) $add($entity, $k, $subject[$k]);
+            $phone($entity, $subject['phone']);
+            $add($entity, 'incorporation_state', $subject['country']);
+            $add($entity, 'incorporation_country_code', $subject['country']);
+            $director = $add($entity, 'director_id');
+            $person($director, $subject['director']);
+            $add($director, 'role', 'ATR');
+        }
+        $add($party, 'reason', $data['reason']);
+        $add($party, 'comments', $data['comments'] ?? '');
+
+        $indicators = $add($report, 'report_indicators');
+        foreach (preg_split('/[\s,]+/', trim($data['indicators']), -1, PREG_SPLIT_NO_EMPTY) as $code) {
+            $add($indicators, 'indicator', strtoupper($code));
+        }
+
+        $reference = preg_replace('/[^a-zA-Z0-9_-]/', '-', $data['entity_reference']);
+        $filename  = $data['report_type'] . '-' . $reference . '-' . now()->format('Ymd') . '.xml';
+        $path      = "goaml/{$tenant->id}/{$client->id}/{$filename}";
+        Storage::disk('local')->put($path, $xml->saveXML());
+
+        $saved = GoamlReport::create([
+            'tenant_id'         => $tenant->id,
+            'bullion_client_id' => $client->id,
+            'report_type'       => $data['report_type'],
+            'entity_reference'  => $data['entity_reference'],
+            'client_name'       => $client->displayName(),
+            'estimated_value'   => 0,
+            'disposed_value'    => 0,
+            'currency_code'     => 'AED',
+            'registration_date' => $data['registration_date'],
+            'reason'            => $data['reason'],
+            'comments'          => $data['comments'] ?? null,
+            'xml_file_path'     => $path,
+            'xml_file_name'     => $filename,
+            'generated_by'      => auth()->id(),
+        ]);
+
+        return redirect()->route('tenant.goaml.download', [$tenant->slug, $saved->id]);
+    }
+
+    /** The reported party, taken from the client record, and whatever the record still lacks. */
+    private function subjectFor(BullionClient $client): array
+    {
+        $individual = $client->client_type === 'individual';
+        $director   = $individual ? null : ($client->signatories->first() ?? $client->shareholders->first());
+        $who        = $individual ? $client : $director;
+        $name       = explode(' ', trim((string) ($individual ? $client->full_name : ($director?->full_name ?? $director?->name))), 2);
+        $dob        = $who?->dob ?? (! $individual ? $client->shareholders->first()?->dob : null);
+
+        $person = [
+            'first_name'       => $name[0] ?? '',
+            'last_name'        => $name[1] ?? '',
+            'birthdate'        => $dob ? \Carbon\Carbon::parse($dob)->format('Y-m-d\T00:00:00') : '',
+            'passport_number'  => $who?->passport_number,
+            'passport_country' => $who?->nationality,
+            'id_number'        => $who?->eid_number ?: $who?->passport_number,
+            'nationality1'     => $who?->nationality,
+            'residence'        => $who?->country_of_residence ?? $who?->nationality,
+            'phone'            => $client->phone,
+        ];
+        $labels = ['first_name' => 'first name', 'last_name' => 'surname', 'birthdate' => 'date of birth',
+                   'passport_number' => 'passport number', 'nationality1' => 'nationality', 'phone' => 'phone number'];
+        $missing = [];
+        foreach ($labels as $key => $label) {
+            if (blank($person[$key])) $missing[] = ($individual || $key === 'phone' ? '' : 'signatory ') . $label;
+        }
+
+        if ($individual) return [$person, $missing];
+
+        $entity = [
+            'name'                 => $client->company_name,
+            'commercial_name'      => $client->company_name,
+            'incorporation_number' => $client->trade_license_no,
+            'country'              => $client->country_of_incorporation,
+            'phone'                => $client->phone,
+            'director'             => $person,
+        ];
+        foreach (['name' => 'company name', 'incorporation_number' => 'trade licence number', 'country' => 'country of incorporation'] as $key => $label) {
+            if (blank($entity[$key])) $missing[] = $label;
+        }
+
+        return [$entity, $missing];
     }
 
     // ── Download XML ───────────────────────────────────────────────────────

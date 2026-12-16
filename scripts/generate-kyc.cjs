@@ -339,7 +339,7 @@ const isCsp    = sector === 'company_services';
 // Sanctions lists
 const sanctionsList = [
     'UN Security Council Consolidated List',
-    'UAE Cabinet Resolution No. 83 — Terrorist Designations List',
+    'UAE Local Terrorist List',
     'OFAC SDN & Consolidated Sanctions List (USA)',
     'UK HM Treasury Financial Sanctions List',
     'EU Consolidated Sanctions List',
@@ -690,6 +690,7 @@ if (d.declaration) {
         indent: { left: pt(18), hanging: pt(18) },
         spacing: { after: pt(6) },
     })));
+    body.push(para(run(d.closing, { size: hp(10) }), { spacing: { before: pt(6) } }));
 } else {
 body.push(
     para(run(
@@ -715,7 +716,7 @@ const sofText = `The undersigned declares that the primary source of funds for t
 body.push(...declarationBlock('2. Source of Funds & Source of Wealth Declaration', sofText));
 
 // Declaration 3: Sanctions Compliance
-const sanctText = `The undersigned confirms that ${isCorp ? 'the company, its directors, shareholders, and ultimate beneficial owners' : 'the undersigned'} are not designated on, nor have any association with any party designated on, any applicable sanctions list — including but not limited to the UN Security Council Consolidated List, UAE Cabinet Resolution No. 83 Terrorist Designations, OFAC SDN List, UK HM Treasury Financial Sanctions List, and the EU Consolidated Sanctions List. The undersigned undertakes to notify ${d.tenant_name} immediately upon becoming aware of any sanctions designation, inquiry, or freeze order affecting ${isCorp ? 'the company or any of its associated parties' : 'the undersigned'}.`;
+const sanctText = `The undersigned confirms that ${isCorp ? 'the company, its directors, shareholders, and ultimate beneficial owners' : 'the undersigned'} are not designated on, nor have any association with any party designated on, any applicable sanctions list — including but not limited to the UN Security Council Consolidated List, UAE Local Terrorist List, OFAC SDN List, UK HM Treasury Financial Sanctions List, and the EU Consolidated Sanctions List. The undersigned undertakes to notify ${d.tenant_name} immediately upon becoming aware of any sanctions designation, inquiry, or freeze order affecting ${isCorp ? 'the company or any of its associated parties' : 'the undersigned'}.`;
 
 body.push(...declarationBlock('3. Sanctions Compliance Declaration', sanctText));
 
@@ -733,7 +734,7 @@ if (isCorp) {
 
 // Final Declaration: General Undertaking
 const finalNum = isCorp ? (isGold ? 6 : 5) : 4;
-const generalText = `The undersigned confirms that all information provided in this Client Due Diligence Pack is true, complete, and accurate to the best of their knowledge and belief as of the date of signing. The undersigned acknowledges that ${d.tenant_name} is required by law to collect and verify this information for the purposes of AML/CFT compliance under UAE Federal Decree-Law No. 20 of 2018 and its implementing regulations. The undersigned undertakes to promptly notify ${d.tenant_name} of any material changes to the information provided herein, including changes in ownership structure, business activity, address, source of funds, or any other information that may affect the risk profile of this relationship.`;
+const generalText = `The undersigned confirms that all information provided in this Client Due Diligence Pack is true, complete, and accurate to the best of their knowledge and belief as of the date of signing. The undersigned acknowledges that ${d.tenant_name} is required by law to collect and verify this information for the purposes of AML/CFT compliance under UAE Federal Decree-Law No. 10 of 2025 and its implementing regulations. The undersigned undertakes to promptly notify ${d.tenant_name} of any material changes to the information provided herein, including changes in ownership structure, business activity, address, source of funds, or any other information that may affect the risk profile of this relationship.`;
 
 body.push(...declarationBlock(`${finalNum}. General Undertaking`, generalText));
 }

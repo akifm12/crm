@@ -641,6 +641,7 @@
                 @foreach(\App\Support\CspDeclaration::clauses((bool) $individual, $tenant->name) as [$heading, $text])
                 <li><span class="font-semibold text-gray-800">{{ $heading }}.</span> {{ $text }}</li>
                 @endforeach
+            <p class="text-sm text-gray-600">{{ \App\Support\CspDeclaration::closing($tenant->name) }}</p>
             </ol>
             @endforeach
             <label class="flex items-start gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
@@ -693,7 +694,7 @@
         <div class="bg-white rounded-xl border border-gray-200 p-5">
             <label class="flex items-start gap-3 cursor-pointer">
                 <input type="checkbox" x-model="declarationConfirmed" @change="declarationError = false" class="rounded border-gray-300 text-blue-600 mt-0.5 w-5 h-5 flex-shrink-0">
-                <p class="text-sm text-gray-600">I confirm that all information provided in this form is <strong>true, accurate and complete</strong> to the best of my knowledge. I understand that providing false information may result in legal consequences under UAE Federal Decree-Law No. 20 of 2018.</p>
+                <p class="text-sm text-gray-600">I confirm that all information provided in this form is <strong>true, accurate and complete</strong> to the best of my knowledge. I understand that providing false information may result in legal consequences under UAE Federal Decree-Law No. 10 of 2025.</p>
             </label>
             <p x-show="declarationError" x-cloak class="text-xs text-red-600 mt-2">Please confirm the declaration above before submitting.</p>
         </div>

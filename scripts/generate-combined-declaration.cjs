@@ -171,7 +171,7 @@ const children = [
         spacing: { after: 40 },
     }),
     new Paragraph({
-        children: [run('Pursuant to UAE Federal Decree-Law No. 20 of 2018', { size: 20, color: '94a3b8' })],
+        children: [run('Pursuant to UAE Federal Decree-Law No. 10 of 2025', { size: 20, color: '94a3b8' })],
         alignment: AlignmentType.CENTER,
         spacing: { after: 200 },
     }),
@@ -197,7 +197,7 @@ const children = [
     // ═══════════════════════════════════════════════════════════════════════
     sectionHeading('A', 'Politically Exposed Person (PEP) Declaration'),
 
-    bulletItem('1', 'Neither the Client nor any of its directors, shareholders, beneficial owners, or authorised signatories is a Politically Exposed Person (PEP) as defined under UAE Federal Decree-Law No. 20 of 2018 and FATF Recommendations.'),
+    bulletItem('1', 'Neither the Client nor any of its directors, shareholders, beneficial owners, or authorised signatories is a Politically Exposed Person (PEP) as defined under UAE Federal Decree-Law No. 10 of 2025 and FATF Recommendations.'),
     bulletItem('2', 'No person associated with the Client holds or has held a prominent public function — including but not limited to heads of state, senior politicians, senior government officials, judicial officers, senior military officials, senior executives of state-owned corporations, or senior political party officials — in the UAE or any foreign country within the last 12 months.'),
     bulletItem('3', 'I / We undertake to notify the Company immediately if the PEP status of any associated person changes at any time during the course of our business relationship.'),
 
@@ -266,7 +266,7 @@ const children = [
         ? `The following individuals are the Ultimate Beneficial Owners (UBOs) of the Client, being persons who directly or indirectly own or control 25% or more: ${uboList.join('; ')}.`
         : 'Full UBO details have been provided to the Company separately as part of the KYC documentation.'),
     bulletItem('3', 'There are no other persons who exercise ultimate effective control over the Client that have not been disclosed.'),
-    bulletItem('4', 'This disclosure complies with UAE Federal Decree-Law No. 32 of 2021 on Commercial Companies and Cabinet Decision No. 58 of 2020 regarding Beneficial Owner Procedures.'),
+    bulletItem('4', 'This disclosure complies with UAE Federal Decree-Law No. 32 of 2021 on Commercial Companies and Cabinet Resolution No. 109 of 2023 regarding Beneficial Owner Procedures.'),
     bulletItem('5', 'I / We undertake to notify the Company immediately of any change in the beneficial ownership or control structure of the Client.'),
 
     // UBO table if available
@@ -308,7 +308,7 @@ const children = [
     para([
         run('I / We acknowledge that all declarations made herein are true and accurate to the best of my / our knowledge. I / We understand that providing false or misleading information is a '),
         bold('criminal offence'),
-        run(' under UAE Federal Decree-Law No. 20 of 2018 and may result in criminal prosecution, regulatory sanctions, and immediate termination of the business relationship with the Company.'),
+        run(' under UAE Federal Decree-Law No. 10 of 2025 and may result in criminal prosecution, regulatory sanctions, and immediate termination of the business relationship with the Company.'),
     ]),
 
     ...blank(1),
@@ -378,7 +378,7 @@ const children = [
     // ── FOOTER NOTE ──────────────────────────────────────────────────────────
     new Paragraph({
         children: [new TextRun({
-            text: `CONFIDENTIAL — This declaration is made pursuant to UAE Federal Decree-Law No. 20 of 2018 on Anti-Money Laundering, Combating the Financing of Terrorism and Financing of Illegal Organisations, and the associated Cabinet Decisions. This document is to be retained by ${d.entity_name} for a minimum of five (5) years in accordance with Article 26 of the said Law.`,
+            text: `CONFIDENTIAL — This declaration is made pursuant to UAE Federal Decree-Law No. 10 of 2025 on Anti-Money Laundering and Combating the Financing of Terrorism and Proliferation Financing, and the associated Cabinet Decisions. This document is to be retained by ${d.entity_name} for a minimum of five (5) years.`,
             size: 18, color: '94a3b8', italics: true,
         })],
         alignment: AlignmentType.JUSTIFIED,

@@ -108,7 +108,7 @@ class TemplatesSeeder extends Seeder
                     "The following training services are covered by this Agreement:\n\n" .
                     "- AML/CFT awareness and fundamentals training for all staff.\n" .
                     "- Role-specific training for Compliance Officers and senior management.\n" .
-                    "- Training on UAE Federal Decree-Law No. 20 of 2018 and its Executive Regulation.\n" .
+                    "- Training on UAE Federal Decree-Law No. 10 of 2025 and its Executive Regulation.\n" .
                     "- Sanctions compliance and Targeted Financial Sanctions (TFS) training.\n" .
                     "- Customer Due Diligence (CDD) and Know Your Customer (KYC) procedures training.\n" .
                     "- Red flags identification and Suspicious Transaction Reporting (STR) training.\n" .

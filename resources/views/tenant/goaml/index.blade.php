@@ -1,7 +1,7 @@
 @extends('layouts.tenant')
 @section('title', 'goAML Reports — ' . $tenant->name)
 @section('page-title', 'goAML Reports')
-@section('page-subtitle', 'DPMSR, STR and SAR filings')
+@section('page-subtitle', \App\Support\ClientWorkflow::enabled($tenant) ? 'STR and SAR filings' : 'DPMSR, STR and SAR filings')
 
 @section('content')
 
@@ -24,13 +24,14 @@
 @endif
 
 {{-- Stats --}}
-<div class="grid grid-cols-4 gap-4 mb-5">
+<div class="grid {{ \App\Support\ClientWorkflow::enabled($tenant) ? 'grid-cols-3' : 'grid-cols-4' }} gap-4 mb-5">
     @foreach([
         ['Total reports', $stats['total'],  'text-gray-900',   'border-gray-200'],
         ['DPMSR',         $stats['dpmsr'],  'text-blue-700',   'border-blue-200  bg-blue-50'],
         ['STR',           $stats['str'],    'text-red-700',    'border-red-200   bg-red-50'],
         ['SAR',           $stats['sar'],    'text-orange-700', 'border-orange-200 bg-orange-50'],
     ] as [$label, $count, $tc, $bc])
+    @continue($label === 'DPMSR' && \App\Support\ClientWorkflow::enabled($tenant))
     <div class="rounded-xl border {{ $bc }} p-4 text-center bg-white">
         <p class="text-2xl font-bold font-mono {{ $tc }}">{{ $count }}</p>
         <p class="text-xs font-medium text-gray-400 mt-0.5">{{ $label }}</p>
@@ -42,11 +43,13 @@
 <div class="flex flex-wrap items-center gap-3 mb-5">
     <form method="GET" class="flex flex-wrap gap-2 flex-1">
         <input type="text" name="search" value="{{ request('search') }}"
-               placeholder="Search by invoice or client…"
+               placeholder="Search by reference or client…"
                class="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white w-56">
         <select name="type" class="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="">All types</option>
+            @unless(\App\Support\ClientWorkflow::enabled($tenant))
             <option value="DPMSR" {{ request('type')==='DPMSR' ? 'selected' : '' }}>DPMSR</option>
+            @endunless
             <option value="STR"   {{ request('type')==='STR'   ? 'selected' : '' }}>STR</option>
             <option value="SAR"   {{ request('type')==='SAR'   ? 'selected' : '' }}>SAR</option>
         </select>
@@ -85,8 +88,10 @@
             <tr>
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Report</th>
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Client</th>
-                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase hidden md:table-cell">Invoice</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase hidden md:table-cell">Reference</th>
+                @unless(\App\Support\ClientWorkflow::enabled($tenant))
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase hidden lg:table-cell">Value</th>
+                @endunless
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase hidden lg:table-cell">Date</th>
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase hidden lg:table-cell">Filed by</th>
                 <th class="px-4 py-3"></th>
@@ -102,9 +107,11 @@
                 </td>
                 <td class="px-4 py-3 font-medium text-gray-800">{{ $report->client_name }}</td>
                 <td class="px-4 py-3 hidden md:table-cell font-mono text-xs text-gray-500">{{ $report->entity_reference }}</td>
+                @unless(\App\Support\ClientWorkflow::enabled($tenant))
                 <td class="px-4 py-3 hidden lg:table-cell">
                     <span class="text-sm font-semibold text-gray-800">{{ $report->currency_code }} {{ number_format($report->disposed_value, 0) }}</span>
                 </td>
+                @endunless
                 <td class="px-4 py-3 hidden lg:table-cell text-xs text-gray-400">{{ $report->registration_date->format('d M Y') }}</td>
                 <td class="px-4 py-3 hidden lg:table-cell text-xs text-gray-400">{{ $report->author?->name ?? '—' }}</td>
                 <td class="px-4 py-3 text-right">

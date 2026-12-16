@@ -128,7 +128,7 @@ const children = [
         spacing: { after: 40 },
     }),
     new Paragraph({
-        children: [run('Pursuant to UAE Federal Decree-Law No. 20 of 2018', { size: 20, color: '94a3b8' })],
+        children: [run('Pursuant to UAE Federal Decree-Law No. 10 of 2025', { size: 20, color: '94a3b8' })],
         alignment: AlignmentType.CENTER,
         spacing: { after: 200 },
     }),
@@ -154,7 +154,7 @@ const children = [
     // ═══════════════════════════════════════════════════════════════════════
     sectionHeading('A', 'Politically Exposed Person (PEP) Declaration'),
 
-    bulletItem('1', 'I confirm that I am not a Politically Exposed Person (PEP) as defined under UAE Federal Decree-Law No. 20 of 2018 and FATF Recommendations.'),
+    bulletItem('1', 'I confirm that I am not a Politically Exposed Person (PEP) as defined under UAE Federal Decree-Law No. 10 of 2025 and FATF Recommendations.'),
     bulletItem('2', 'I confirm that I do not hold, and have not held within the last 12 months, any prominent public function including but not limited to: head of state, senior politician, senior government official, judicial officer, senior military official, executive of a state-owned corporation, or senior political party official, in the UAE or any other country.'),
     bulletItem('3', 'I confirm that I am not a close family member or known close associate of any such person.'),
     bulletItem('4', 'I undertake to notify the Company immediately if my PEP status changes at any time.'),
@@ -226,7 +226,7 @@ const children = [
         bold('true, accurate, and complete'),
         run(' to the best of my knowledge. I understand that providing false or misleading information is a '),
         bold('criminal offence'),
-        run(' under UAE Federal Decree-Law No. 20 of 2018 and may result in criminal prosecution and regulatory action.'),
+        run(' under UAE Federal Decree-Law No. 10 of 2025 and may result in criminal prosecution and regulatory action.'),
     ]),
 
     divider(),
@@ -277,7 +277,7 @@ const children = [
 
     new Paragraph({
         children: [new TextRun({
-            text: `CONFIDENTIAL — This declaration is made pursuant to UAE Federal Decree-Law No. 20 of 2018 on Anti-Money Laundering, Combating the Financing of Terrorism and Financing of Illegal Organisations. To be retained by ${d.entity_name} for a minimum of five (5) years.`,
+            text: `CONFIDENTIAL — This declaration is made pursuant to UAE Federal Decree-Law No. 10 of 2025 on Anti-Money Laundering and Combating the Financing of Terrorism and Proliferation Financing. To be retained by ${d.entity_name} for a minimum of five (5) years.`,
             size: 18, color: '94a3b8', italics: true,
         })],
         alignment: AlignmentType.JUSTIFIED,

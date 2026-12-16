@@ -66,7 +66,7 @@ const children = [
         [run(`${i + 1}.  ${heading}. `, { bold: true }), run(text)],
         { alignment: AlignmentType.JUSTIFIED, indent: { left: 360, hanging: 360 }, spacing: { after: 130 } },
     )),
-    para(run(`I understand that ${d.entity_name} relies on this declaration to meet its obligations under the UAE laws on anti-money laundering, counter-terrorist financing and proliferation financing, that false or misleading information may be an offence, and that the business relationship may be ended and reports made to the authorities.`),
+    para(run(d.closing),
         { alignment: AlignmentType.JUSTIFIED, spacing: { before: 120, after: 320 } }),
     new Table({
         width: { size: WIDTH, type: WidthType.DXA },

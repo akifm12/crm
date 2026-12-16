@@ -23,7 +23,7 @@ $purposeLabels = [
 ];
 $sanctionsLists = [
     'UN Security Council Consolidated List',
-    'UAE Cabinet Resolution No. 83 — Terror List',
+    'UAE Local Terrorist List',
     'OFAC SDN & Consolidated Sanctions List (USA)',
     'UK HM Treasury Financial Sanctions List',
     'EU Consolidated Sanctions List',

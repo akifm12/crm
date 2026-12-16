@@ -100,7 +100,7 @@ function getDeclarationContent(d) {
                 title: 'Declaration 1 — Politically Exposed Person (PEP)',
                 intro: `I / We, the undersigned, acting on behalf of ${d.client_name} ("the Entity"), hereby declare the following in connection with our business relationship with ${d.entity_name}:`,
                 items: [
-                    'I/We confirm that neither the Entity nor any of its directors, shareholders, beneficial owners, or authorised signatories is a Politically Exposed Person (PEP) as defined under UAE Federal Decree-Law No. 20 of 2018.',
+                    'I/We confirm that neither the Entity nor any of its directors, shareholders, beneficial owners, or authorised signatories is a Politically Exposed Person (PEP) as defined under UAE Federal Decree-Law No. 10 of 2025.',
                     'I/We confirm that no person associated with the Entity holds or has held a prominent public function in the UAE or any foreign country within the last 12 months.',
                     'I/We acknowledge that "Politically Exposed Person" includes heads of state, senior politicians, senior government officials, judicial officers, senior military officials, senior executives of state-owned corporations, and senior political party officials.',
                     'I/We undertake to notify ' + d.entity_name + ' immediately if the PEP status of any associated person changes.',
@@ -168,7 +168,7 @@ function getDeclarationContent(d) {
                     'I/We undertake to screen all counterparties against applicable sanctions lists and to immediately report any sanctions match to the MLRO.',
                     'I/We undertake to notify ' + d.entity_name + ' immediately if the sanctions status of the Entity or any associated person changes.',
                 ],
-                undertaking: 'I/We acknowledge that breach of sanctions obligations is a serious criminal offence under UAE Federal Decree-Law No. 20 of 2018 and may result in criminal prosecution.',
+                undertaking: 'I/We acknowledge that breach of sanctions obligations is a serious criminal offence under UAE Federal Decree-Law No. 10 of 2025 and may result in criminal prosecution.',
                 clientInfo,
             };
 
@@ -183,7 +183,7 @@ function getDeclarationContent(d) {
                     'I/We confirm that the following individuals are the Ultimate Beneficial Owners (UBOs) of the Entity, being persons who directly or indirectly own or control 25% or more of the Entity: ' + uboList + '.',
                     'I/We confirm that the ownership and control structure disclosed is complete, accurate, and up to date.',
                     'I/We confirm that there are no other persons who exercise ultimate effective control over the Entity.',
-                    'I/We confirm that the UBO information provided complies with UAE Federal Decree-Law No. 32 of 2021 on Commercial Companies and Cabinet Decision No. 58 of 2020 regarding Beneficial Owner Procedures.',
+                    'I/We confirm that the UBO information provided complies with UAE Federal Decree-Law No. 32 of 2021 on Commercial Companies and Cabinet Resolution No. 109 of 2023 regarding Beneficial Owner Procedures.',
                     'I/We undertake to notify ' + d.entity_name + ' immediately of any change in the beneficial ownership structure.',
                 ],
                 undertaking: 'I/We acknowledge that failure to disclose accurate UBO information is a criminal offence under UAE law and may result in regulatory sanctions.',
@@ -275,7 +275,7 @@ const children = [
 
     // Legal notice
     new Paragraph({
-        children: [new TextRun({ text: 'CONFIDENTIAL — This declaration is made pursuant to UAE Federal Decree-Law No. 20 of 2018 on Anti-Money Laundering, Combating Financing of Terrorism and Financing of Illegal Organisations and related Cabinet Decisions. Submission of false information constitutes a criminal offence.', size: 18, color: '64748b', italics: true })],
+        children: [new TextRun({ text: 'CONFIDENTIAL — This declaration is made pursuant to UAE Federal Decree-Law No. 10 of 2025 on Anti-Money Laundering and Combating the Financing of Terrorism and Proliferation Financing and related Cabinet Decisions. Submission of false information constitutes a criminal offence.', size: 18, color: '64748b', italics: true })],
         alignment: AlignmentType.JUSTIFIED,
         spacing: { before: 120, after: 80 },
     }),

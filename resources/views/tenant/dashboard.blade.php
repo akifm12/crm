@@ -119,7 +119,7 @@ $expiryBadge = function($date, bool $missingIsAlert = false) {
 <div>
 
 {{-- ── RISK + TYPE + GOAML ──────────────────────────────────────────────── --}}
-<div class="grid grid-cols-1 {{ \App\Support\ClientWorkflow::enabled($tenant) ? 'lg:grid-cols-2' : 'lg:grid-cols-3' }} gap-4 mb-5">
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
 
     <div class="bg-white rounded-xl border border-gray-200 p-4">
         <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Risk breakdown</h3>
@@ -169,7 +169,6 @@ $expiryBadge = function($date, bool $missingIsAlert = false) {
         @endif
     </div>
 
-    @unless(\App\Support\ClientWorkflow::enabled($tenant))
     <div class="bg-white rounded-xl border border-gray-200 p-4">
         <div class="flex items-center justify-between mb-3">
             <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wide">goAML reports</h3>
@@ -193,7 +192,6 @@ $expiryBadge = function($date, bool $missingIsAlert = false) {
         <p class="text-xs text-gray-400">No reports filed yet.</p>
         @endif
     </div>
-    @endunless
 </div>
 
 {{-- ── EXPIRY MONITORING ────────────────────────────────────────────────── --}}

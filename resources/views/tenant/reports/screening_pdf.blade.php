@@ -258,7 +258,7 @@ $totalHits   = collect($allResults)->sum(fn($r) => $r['summary']['total_hits'] ?
     <div class="section">
         <div class="section-title">Compliance notes</div>
         <p style="font-size:9.5pt;color:#334155;line-height:1.6;">
-            This screening report has been generated in accordance with the UAE Federal Decree-Law No. 20 of 2018 on Anti-Money Laundering and the Cabinet Decision No. 10 of 2019. The screening was conducted as part of the Customer Due Diligence (CDD) / Know Your Customer (KYC) process required for Designated Non-Financial Businesses and Professions (DNFBPs) under CBUAE supervision.
+            This screening report has been generated in accordance with the UAE Federal Decree-Law No. 10 of 2025 on Anti-Money Laundering and the Cabinet Resolution No. 134 of 2025. The screening was conducted as part of the Customer Due Diligence (CDD) / Know Your Customer (KYC) process required for Designated Non-Financial Businesses and Professions (DNFBPs) under CBUAE supervision.
         </p>
         @if($client->risk_rating)
         <p style="font-size:9.5pt;color:#334155;line-height:1.6;margin-top:8px;">
