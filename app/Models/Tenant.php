@@ -40,6 +40,19 @@ class Tenant extends Model
         ];
     }
 
+    /**
+     * A portal and its CRM client point at each other (tenants.crm_client_id and
+     * crm_clients.tenant_id). Whichever screen creates the portal, fill in the other side.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (Tenant $tenant) {
+            if ($tenant->crm_client_id && ($tenant->wasRecentlyCreated || $tenant->wasChanged('crm_client_id'))) {
+                CrmClient::whereKey($tenant->crm_client_id)->update(['tenant_id' => $tenant->id]);
+            }
+        });
+    }
+
     public function sectorConfig(): array
     {
         return \App\Support\SectorConfig::get($this->business_type ?? 'gold');

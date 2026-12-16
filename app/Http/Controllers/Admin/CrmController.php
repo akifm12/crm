@@ -91,13 +91,14 @@ class CrmController extends Controller
         if ($request->portal_type !== 'none') {
             $slug   = CrmClient::generateSlug($client->company_name);
             $tenant = Tenant::create([
+                'crm_client_id' => $client->id,
+                'business_type' => ['bullion' => 'gold', 'real_estate' => 'real_estate'][$request->portal_type] ?? 'other',
                 'name'          => $client->company_name,
                 'slug'          => $slug,
                 'contact_email' => $client->email,
                 'is_active'     => true,
                 'settings'      => ['type' => $request->portal_type],
             ]);
-            $client->update(['tenant_id' => $tenant->id]);
         }
 
         return redirect()
@@ -471,7 +472,7 @@ PROMPT;
             'admin_password' => 'required|string|min:8',
         ]);
 
-        if ($crm->tenant_id) {
+        if ($crm->tenant_id || $crm->tenantPortal()->exists()) {
             return back()->with('error', 'This client already has a portal.');
         }
 
@@ -485,6 +486,7 @@ PROMPT;
 
         // Create tenant
         $tenant = \App\Models\Tenant::create([
+            'crm_client_id' => $crm->id,
             'name'          => $crm->company_name,
             'slug'          => $slug,
             'business_type' => $request->business_type,
@@ -509,7 +511,6 @@ PROMPT;
             : 'other';
 
         $crm->update([
-            'tenant_id'   => $tenant->id,
             'portal_type' => $portalType,
             'stage'       => 'active',
         ]);

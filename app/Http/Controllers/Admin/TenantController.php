@@ -28,6 +28,7 @@ class TenantController extends Controller
     {
         $sectors = SectorConfig::sectors();
         $clients = CrmClient::whereDoesntHave('tenantPortal')
+            ->whereNull('tenant_id')
             ->orderBy('company_name')
             ->get(['id', 'company_name', 'email', 'telephone', 'address']);
         return view('admin.tenants.create', compact('sectors', 'clients'));
@@ -47,6 +48,9 @@ class TenantController extends Controller
         ]);
 
         $crmClient = CrmClient::findOrFail($request->crm_client_id);
+        if ($crmClient->tenant_id || $crmClient->tenantPortal()->exists()) {
+            return back()->withInput()->withErrors(['crm_client_id' => 'This client already has a portal.']);
+        }
 
         // Create tenant
         $tenant = Tenant::create([
