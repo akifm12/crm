@@ -7,4 +7,9 @@ return [
     'api_key'  => env('SENTINEL_API_KEY'),
     // Admin service key (Sentinel user portal-admin@bluearrow.ae) for Tools → Sentinel
     'admin_key' => env('SENTINEL_ADMIN_KEY'),
+    // Monthly bill: price of one ID scan (OCR) read in Sentinel, before VAT
+    'id_scan_price_aed' => (float) env('SENTINEL_ID_SCAN_PRICE_AED', 1),
+    'vat_rate' => 0.05,
+    // Our own Sentinel clients, shown on the bill but not charged: Blue Arrow, API sandbox, app-store review demo
+    'unbilled_company_ids' => [2, 323, 385],
 ];

@@ -16,6 +16,11 @@ class SentinelAdminController extends Controller
                            'API' => 'Corporate API', 'PREMIUM' => 'Premium data'];
     private const ROLES = ['analyst' => 'Analyst', 'mlro' => 'MLRO', 'admin' => 'Admin (Blue Arrow only)'];
 
+    private const BLUE_ARROW_ID = 2;                 // our own company in Sentinel
+    private const PAID_PLANS = ['ESSENTIAL', 'COMPLETE', 'API', 'PREMIUM', 'STANDARD'];
+    private const GROUPS = ['all' => 'All', 'trial' => 'Trials', 'paying' => 'Paying', 'api' => 'API clients', 'portal' => 'Portal tenants'];
+    private const EXPIRY_WINDOW_DAYS = 60;
+
     public function __construct(private SentinelAdmin $sentinel) {}
 
     public function index(Request $request)
@@ -23,28 +28,130 @@ class SentinelAdminController extends Controller
         $tab = in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : 'overview';
         $q   = trim((string) $request->query('q', ''));
 
+        $group = array_key_exists((string) $request->query('group'), self::GROUPS) ? $request->query('group') : 'all';
+        if ($tab === 'clients' && $group === 'trial') {
+            $tab = 'signups';                        // trials are people (many share one "Trial" client)
+        }
+
         $data = match ($tab) {
-            'overview' => $this->sentinel->get('/overview'),
-            'signups'  => $this->sentinel->get('/users', ['trial' => '1', 'q' => $q]),
-            'clients'  => $this->sentinel->get('/companies', array_filter([
-                              'q' => $q, 'plan' => $request->query('plan'), 'portal' => $request->query('portal') ? '1' : null])),
+            'overview' => $this->home(),
+            'signups'  => $this->trialPeople($q),
+            'clients'  => $this->clientList($group, $q),
             'users'    => $this->sentinel->get('/users', ['q' => $q]),
             'orders'   => $this->sentinel->orders(),
             'requests' => $this->sentinel->get('/key-requests'),
             'log'      => $this->sentinel->get('/log'),
-            'idscans'  => $this->sentinel->get('/id-scan-usage', array_filter(['month' => $request->query('month')])),
+            'idscans'  => $this->billing($request->query('month')),
             // Plan enquiries from bluearrow.ae/sentinel (SentinelController::enquire), kept in the portal's contact messages
             'enquiries' => \App\Models\ContactMessage::where('message', 'like', '[Sentinel enquiry]%')
                               ->latest('id')->take(200)->get()->toArray(),
         };
         $clients = in_array($tab, ['users', 'signups'], true) ? ($this->sentinel->get('/companies') ?? []) : [];
-        $media   = $tab === 'overview' ? $this->sentinel->mediaUsage() : null;
-        $tm      = $tab === 'overview' ? $this->sentinel->get('/transaction-monitoring') : null;
+        // Provider search counts and transaction monitoring sit under Billing
+        $media   = $tab === 'idscans' ? $this->sentinel->mediaUsage() : null;
+        $tm      = $tab === 'idscans' ? $this->sentinel->get('/transaction-monitoring') : null;
 
         return view('admin.sentinel.index', [
             'tab' => $tab, 'q' => $q, 'data' => $data, 'clients' => $clients, 'media' => $media, 'tm' => $tm,
+            'group' => $group, 'groups' => self::GROUPS,
             'plans' => self::PLANS, 'roles' => self::ROLES, 'configured' => $this->sentinel->configured(),
         ]);
+    }
+
+    // ── Home, client list and monthly bill ────────────────────────────────
+
+    /** Every client, ours and portal tenants; null if Sentinel can't be reached. */
+    private function companies(string $q = ''): ?array
+    {
+        $direct = $this->sentinel->get('/companies', array_filter(['q' => $q]));
+        $portal = $this->sentinel->get('/companies', array_filter(['q' => $q, 'portal' => '1']));
+        if ($direct === null || $portal === null) {
+            return null;
+        }
+        return array_map(function ($c) {
+            $paying = in_array($c['plan'], self::PAID_PLANS, true) && $c['expiry_date']
+                      && ! $c['portal_tenant_id'] && $c['id'] != self::BLUE_ARROW_ID;
+            $c['is_portal'] = (bool) $c['portal_tenant_id'];
+            $c['is_trial']  = $c['plan'] === 'TRIAL';
+            $c['is_paying'] = $paying;
+            $c['is_api']    = $paying && ($c['plan'] === 'API' || $c['api_keys'] > 0);
+            $c['days_left'] = $paying ? (int) now('Asia/Dubai')->startOfDay()->diffInDays(
+                \Carbon\Carbon::parse($c['expiry_date'])->timezone('Asia/Dubai')->startOfDay(), false) : null;
+            return $c;
+        }, array_merge($direct, $portal));
+    }
+
+    private function clientList(string $group, string $q): ?array
+    {
+        $all = $this->companies($q);
+        if ($all === null) {
+            return null;
+        }
+        $rows = collect($all);
+        if ($group !== 'all') {
+            $rows = $rows->where('is_' . $group, true);
+        }
+        $scans = collect($this->sentinel->get('/id-scan-usage')['clients'] ?? [])->pluck('read', 'id');
+
+        return $rows->map(fn ($c) => $c + ['scans_month' => (int) ($scans[$c['id']] ?? 0)])
+            ->sortBy([['is_paying', 'desc'], ['is_portal', 'asc'], ['name', 'asc']])->values()->all();
+    }
+
+    /** One calendar month (UAE) of ID scans, priced; each client's scans also counted per user. */
+    private function billing(?string $month): ?array
+    {
+        $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $month) ? $month : now('Asia/Dubai')->format('Y-m');
+        $d = $this->sentinel->get('/id-scan-usage', ['month' => $month]);
+        if ($d === null) {
+            return null;
+        }
+        $price = config('sentinel.id_scan_price_aed');
+        $d['clients'] = array_map(function ($c) use ($month, $price) {
+            $c['billed'] = $this->billable($c['id']);
+            $c['amount'] = $c['billed'] ? round($c['read'] * $price, 2) : 0.0;
+            $detail = $c['read'] ? $this->sentinel->get('/id-scan-usage', ['month' => $month, 'companyId' => $c['id']]) : null;
+            $c['users'] = collect($detail['scans'] ?? [])->where('status', '!=', 'FAILED')
+                ->countBy(fn ($s) => $s['user_email'] ?: 'via API')->sortDesc()->all();
+            return $c;
+        }, $d['clients']);
+        $d['price']  = $price;
+        $d['scans']  = collect($d['clients'])->where('billed', true)->sum('read');
+        $d['amount'] = round(collect($d['clients'])->sum('amount'), 2);
+        $d['vat']    = round($d['amount'] * config('sentinel.vat_rate'), 2);
+        return $d;
+    }
+
+    /** What needs attention today, plus the headline counts. */
+    private function home(): ?array
+    {
+        $all = $this->companies();
+        $overview = $this->sentinel->get('/overview');
+        if ($all === null || $overview === null) {
+            return null;
+        }
+        $all = collect($all);
+        $trials = $this->trialPeople() ?? [];
+        $paying = $all->where('is_paying', true);
+        $since = now()->subDays(30);
+
+        return [
+            'counts' => [
+                'trial'  => count($trials),
+                'paying' => $paying->count(),
+                'api'    => $all->where('is_api', true)->count(),
+                'portal' => $all->where('is_portal', true)->count(),
+            ],
+            'expiring'     => $paying->where('days_left', '<=', self::EXPIRY_WINDOW_DAYS)->sortBy('days_left')->values()->all(),
+            'next_renewal' => $paying->sortBy('days_left')->first(),
+            'window'       => self::EXPIRY_WINDOW_DAYS,
+            'new_trials'   => collect($trials)->filter(fn ($u) => \Carbon\Carbon::parse($u['created_at'])->gte($since))->values()->all(),
+            'enquiries'    => \App\Models\ContactMessage::where('message', 'like', '[Sentinel enquiry]%')
+                                  ->where('created_at', '>=', $since)->latest('id')->get()->toArray(),
+            'open_orders'  => $overview['open_orders'],
+            'key_requests' => $overview['pending_key_requests'],
+            'this_month'   => $this->billing(null),
+            'last_month'   => $this->billing(now('Asia/Dubai')->startOfMonth()->subMonth()->format('Y-m')),
+        ];
     }
 
     public function company(int $id)
@@ -214,7 +321,7 @@ class SentinelAdminController extends Controller
     {
         $month   = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('month')) ? $request->query('month') : now('Asia/Dubai')->format('Y-m');
         $company = (int) $request->query('company');
-        $price   = is_numeric($request->query('price')) ? (float) $request->query('price') : null;
+        $price   = (float) config('sentinel.id_scan_price_aed');
 
         if ($company) {
             $d = $this->sentinel->get('/id-scan-usage', ['month' => $month, 'companyId' => $company]);
@@ -230,10 +337,10 @@ class SentinelAdminController extends Controller
             $d = $this->sentinel->get('/id-scan-usage', ['month' => $month]);
             abort_if($d === null, 502, 'Sentinel did not answer');
             $rows = [array_merge(['client', 'plan', 'documents read (billable)', 'confirmed', 'not readable (not billed)', 'via API', 'our reading cost (USD)'],
-                                 $price !== null ? ['price per document (AED)', 'amount (AED)'] : [])];
+                                 ['price per document (AED)', 'amount (AED)', 'VAT (AED)', 'total (AED)'])];
             foreach ($d['clients'] as $c) {
                 $rows[] = array_merge([$c['name'], $c['plan'], $c['read'], $c['confirmed'], $c['failed'], $c['via_api'], $c['cost_usd']],
-                                      $price !== null ? [$price, round($c['read'] * $price, 2)] : []);
+                                      $this->priced($c, $price));
             }
             $name = "id-scans-all-clients-{$month}.csv";
         }
@@ -244,6 +351,25 @@ class SentinelAdminController extends Controller
             foreach ($rows as $r) fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v, $r));
             fclose($out);
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function billable(int $companyId): bool
+    {
+        return ! in_array($companyId, config('sentinel.unbilled_company_ids', [self::BLUE_ARROW_ID]), true);
+    }
+
+    /** Trial sign-ups who are people: Sentinel also makes an "api-company-…" login for each API key. */
+    private function trialPeople(string $q = ''): ?array
+    {
+        $users = $this->sentinel->get('/users', ['trial' => '1', 'q' => $q]);
+        return $users === null ? null : array_values(array_filter($users, fn ($u) => ! str_starts_with($u['email'], 'api-company-')));
+    }
+
+    private function priced(array $c, float $price): array
+    {
+        $amount = $this->billable($c['id']) ? round($c['read'] * $price, 2) : 0;
+        $vat = round($amount * config('sentinel.vat_rate'), 2);
+        return [$price, $amount, $vat, round($amount + $vat, 2)];
     }
 
     private function done(array $r, string $success)
