@@ -101,8 +101,9 @@ class DashboardController extends Controller
             $people  = $rows->where('shareholder_type', '!=', 'corporate');
             $needPp  = $people->filter(fn ($s) => $s->passport_number || $s->passport_expiry)->count();
             $needEid = $people->filter(fn ($s) => $s->eid_number || $s->eid_expiry)->count();
-            $havePp  = $docCount($cid, 'shareholder_passport');
-            $haveEid = $docCount($cid, 'shareholder_eid');
+            // Bulk upload and imports file these under the plain passport / Emirates ID types.
+            $havePp  = $docCount($cid, 'shareholder_passport') + $docCount($cid, 'passport');
+            $haveEid = $docCount($cid, 'shareholder_eid') + $docCount($cid, 'emirates_id') + $docCount($cid, 'eid');
             if ($needPp > $havePp)   $passport_doc_gaps[] = ['client' => $clientsById[$cid] ?? null, 'expected' => $needPp,  'uploaded' => $havePp];
             if ($needEid > $haveEid) $eid_doc_gaps[]      = ['client' => $clientsById[$cid] ?? null, 'expected' => $needEid, 'uploaded' => $haveEid];
         }
