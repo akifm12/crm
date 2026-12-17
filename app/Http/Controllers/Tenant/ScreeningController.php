@@ -145,12 +145,9 @@ class ScreeningController extends Controller
             ]);
         } else {
             $sh = $client->shareholders()->where('name', $name)->first();
-            $result = $this->sentinel->screenIndividual([
-                'query'       => (string) $name,
-                'country'     => (string) ($sh?->nationality ?? 'UAE'),
-                'nationality' => (string) ($sh?->nationality ?? ''),
-                'dob'         => $sh?->dob?->format('Y-m-d') ?? '',
-            ]);
+            $result = $sh
+                ? $this->sentinel->screenShareholder($sh)
+                : $this->sentinel->screenIndividual(['query' => (string) $name, 'country' => 'UAE']);
         }
 
         if (!$result['success']) {
@@ -195,13 +192,14 @@ class ScreeningController extends Controller
         ]);
 
         // Log one row per subject screened
+        $companies = $client->shareholders()->where('shareholder_type', 'corporate')->pluck('name');
         foreach ($allResults as $r) {
             ScreeningLog::create([
                 'tenant_id'         => $tenant->id,
                 'bullion_client_id' => $client->id,
                 'screened_by'       => auth()->id(),
                 'query'             => $r['name'] ?? $client->displayName(),
-                'entity_type'       => ($r['role'] ?? '') === 'Company' ? 'entity' : 'individual',
+                'entity_type'       => ($r['role'] ?? '') === 'Company' || $companies->contains($r['name'] ?? '') ? 'entity' : 'individual',
                 'status'            => $r['summary']['status'] ?? 'clear',
                 'total_hits'        => $r['summary']['total_hits'] ?? 0,
                 'source'            => 'kyc',
@@ -255,12 +253,7 @@ class ScreeningController extends Controller
             foreach ($client->shareholders as $sh) {
                 if (empty($sh->name)) continue;
 
-                $shResult = $this->sentinel->screenIndividual([
-                    'query'       => (string) $sh->name,
-                    'country'     => (string) ($sh->nationality ?? 'UAE'),
-                    'nationality' => (string) ($sh->nationality ?? ''),
-                    'dob'         => $sh->dob?->format('Y-m-d') ?? '',
-                ]);
+                $shResult = $this->sentinel->screenShareholder($sh);
 
                 if ($shResult['success']) {
                     $shSummary = SentinelService::summarise($shResult['data']);
@@ -295,6 +288,7 @@ class ScreeningController extends Controller
         ]);
 
         // Log one row per subject screened
+        $companies = $client->shareholders()->where('shareholder_type', 'corporate')->pluck('name');
         $allLogs = [];
         foreach ($allResults as $r) {
             $allLogs[] = ScreeningLog::create([
@@ -302,7 +296,7 @@ class ScreeningController extends Controller
                 'bullion_client_id' => $client->id,
                 'screened_by'       => auth()->id(),
                 'query'             => $r['name'] ?? $client->displayName(),
-                'entity_type'       => ($r['role'] ?? '') === 'Company' ? 'entity' : 'individual',
+                'entity_type'       => ($r['role'] ?? '') === 'Company' || $companies->contains($r['name'] ?? '') ? 'entity' : 'individual',
                 'status'            => $r['summary']['status'] ?? 'clear',
                 'total_hits'        => $r['summary']['total_hits'] ?? 0,
                 'source'            => 'kyc',

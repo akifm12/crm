@@ -91,6 +91,24 @@ class SentinelService
         ]);
     }
 
+    /** A shareholder is screened as a company or as a person, according to its record. */
+    public function screenShareholder(\App\Models\ClientShareholder $sh): array
+    {
+        if ($sh->shareholder_type === 'corporate') {
+            return $this->screenEntity([
+                'query'   => (string) $sh->name,
+                'country' => (string) ($sh->nationality ?: 'UAE'),
+            ]);
+        }
+
+        return $this->screenIndividual([
+            'query'       => (string) $sh->name,
+            'country'     => (string) ($sh->nationality ?? 'UAE'),
+            'nationality' => (string) ($sh->nationality ?? ''),
+            'dob'         => $sh->dob?->format('Y-m-d') ?? '',
+        ]);
+    }
+
     /**
      * Portal summary of a Sentinel screening. 'status' is 'match' whenever Sentinel
      * flagged the subject for review (a sanctions hit above the flag threshold or

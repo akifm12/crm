@@ -125,12 +125,7 @@ class BatchScreenTenant extends Command
                 foreach ($client->shareholders as $sh) {
                     if (empty($sh->name)) continue;
 
-                    $shResult = $this->sentinel->screenIndividual([
-                        'query'       => (string) $sh->name,
-                        'country'     => (string) ($sh->nationality ?? 'UAE'),
-                        'nationality' => (string) ($sh->nationality ?? ''),
-                        'dob'         => $sh->dob?->format('Y-m-d') ?? '',
-                    ]);
+                    $shResult = $this->sentinel->screenShareholder($sh);
 
                     if ($shResult['success']) {
                         $shSummary = SentinelService::summarise($shResult['data']);

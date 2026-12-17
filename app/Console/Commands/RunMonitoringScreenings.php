@@ -76,12 +76,7 @@ class RunMonitoringScreenings extends Command
         if ($isCorporate) {
             foreach ($client->shareholders as $sh) {
                 if (empty($sh->name)) continue;
-                $shRes = $sentinel->screenIndividual([
-                    'query'       => (string) $sh->name,
-                    'country'     => (string) ($sh->nationality ?? 'UAE'),
-                    'nationality' => (string) ($sh->nationality ?? ''),
-                    'dob'         => $sh->dob?->format('Y-m-d') ?? '',
-                ]);
+                $shRes = $sentinel->screenShareholder($sh);
                 if ($shRes['success']) {
                     $shSummary    = SentinelService::summarise($shRes['data']);
                     $allResults[] = ['name' => $sh->name, 'role' => 'Shareholder', 'summary' => $shSummary];

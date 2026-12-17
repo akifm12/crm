@@ -537,18 +537,21 @@ PROMPT;
                         'role'        => $meta['role'],
                         'nationality' => $person['nationality'] ?? 'UAE',
                         'dob'         => $person['dob'] ?? '',
+                        'corporate'   => ($person['shareholder_type'] ?? '') === 'corporate',
                     ];
                 }
             }
         }
 
         foreach ($individuals as $person) {
-            $res = $service->screenIndividual([
-                'query'       => $person['name'],
-                'country'     => $person['nationality'],
-                'nationality' => $person['nationality'],
-                'dob'         => $person['dob'],
-            ]);
+            $res = $person['corporate']
+                ? $service->screenEntity(['query' => $person['name'], 'country' => $person['nationality']])
+                : $service->screenIndividual([
+                    'query'       => $person['name'],
+                    'country'     => $person['nationality'],
+                    'nationality' => $person['nationality'],
+                    'dob'         => $person['dob'],
+                ]);
             $results[] = ['name' => $person['name'], 'role' => $person['role'],
                           'result' => \App\Services\SentinelService::summarise($res['data'] ?? [])];
         }
