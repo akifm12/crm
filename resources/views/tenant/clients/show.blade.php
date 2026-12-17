@@ -187,6 +187,12 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
         <div class="flex-1"></div>
 
         {{-- Action links in tab bar --}}
+        <a href="{{ route('tenant.clients.file.pdf', [$tenant->slug, $client->id]) }}"
+           x-data="{ busy: false }" @click="busy = true; setTimeout(() => busy = false, 20000)"
+           title="KYC, screening reports and risk assessment in one PDF"
+           class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition whitespace-nowrap flex-shrink-0">
+            <span x-text="busy ? 'Preparing…' : 'Full client file'">Full client file</span>
+        </a>
         <a href="{{ route('tenant.clients.kyc.pdf', [$tenant->slug, $client->id]) }}"
            class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-50 transition whitespace-nowrap flex-shrink-0">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
@@ -1158,6 +1164,10 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
             <div class="bg-white rounded-xl border border-gray-200 p-5">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-sm font-semibold text-gray-700">Update risk assessment</h3>
+                    @if($client->risk_rating)
+                    <a href="{{ route('tenant.clients.risk.pdf', [$tenant->slug, $client->id]) }}"
+                       class="ml-auto mr-2 px-3 py-1.5 text-xs font-medium text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-50">Print (PDF)</a>
+                    @endif
                     <a href="{{ route('tenant.risk.assess', [$tenant->slug, $client->id]) }}"
                        class="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
                         Full assessment form →

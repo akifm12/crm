@@ -256,31 +256,119 @@ class ReportController extends Controller
         abort_if($client->tenant_id !== $tenant->id, 404);
         $client->load(['signatories', 'shareholders', 'ubos']);
 
-        $baseName = 'KYC-' . Str::upper(Str::slug($client->displayName())) . '-' . now()->format('Ymd') . '-' . uniqid();
-        $filename = 'KYC-' . Str::upper(Str::slug($client->displayName())) . '-' . now()->format('Ymd') . '.pdf';
-
         try {
-            $docxPath = $this->generateKycDocx($this->buildKycData($client, $tenant), $baseName);
+            $pdfPath = $this->buildKycPdfFile($client, $tenant);
         } catch (\RuntimeException $e) {
-            Log::error('KYC PDF: docx step failed', ['error' => $e->getMessage()]);
+            Log::error('KYC PDF failed', ['error' => $e->getMessage()]);
             return back()->with('error', 'Failed to generate KYC document. ' . $e->getMessage());
         }
 
-        $tmpDir   = storage_path('app/tmp');
-        $soffice  = env('SOFFICE_PATH', 'soffice');
-        $cmd      = 'HOME=/tmp ' . escapeshellarg($soffice) . ' --headless --convert-to pdf --outdir ' . escapeshellarg($tmpDir) . ' ' . escapeshellarg($docxPath) . ' 2>&1';
-        $output   = shell_exec($cmd);
+        return response()->download($pdfPath, $this->fileName('KYC', $client), [
+            'Content-Type' => 'application/pdf',
+        ])->deleteFileAfterSend(true);
+    }
+
+    private function fileName(string $prefix, BullionClient $client): string
+    {
+        return $prefix . '-' . Str::upper(Str::slug($client->displayName())) . '-' . now()->format('Ymd') . '.pdf';
+    }
+
+    private function buildKycPdfFile(BullionClient $client, $tenant): string
+    {
+        $docxPath = $this->generateKycDocx($this->buildKycData($client, $tenant), 'KYC-' . uniqid('', true));
+
+        $tmpDir  = storage_path('app/tmp');
+        $soffice = env('SOFFICE_PATH', 'soffice');
+        $output  = shell_exec('HOME=/tmp ' . escapeshellarg($soffice) . ' --headless --convert-to pdf --outdir ' . escapeshellarg($tmpDir) . ' ' . escapeshellarg($docxPath) . ' 2>&1');
         @unlink($docxPath);
 
         // soffice names the output after the input file with .pdf extension
         $pdfPath = $tmpDir . '/' . pathinfo($docxPath, PATHINFO_FILENAME) . '.pdf';
-
         if (!file_exists($pdfPath)) {
-            Log::error('KYC PDF: soffice conversion failed', ['output' => $output]);
-            return back()->with('error', 'PDF conversion failed. Ensure LibreOffice is installed on the server.');
+            throw new \RuntimeException('PDF conversion failed: ' . $output);
         }
 
-        return response()->download($pdfPath, $filename, [
+        return $pdfPath;
+    }
+
+    // ── Risk assessment PDF ────────────────────────────────────────────────
+
+    public function riskPdf(string $slug, BullionClient $client)
+    {
+        $tenant = app('tenant');
+        abort_if($client->tenant_id !== $tenant->id, 404);
+
+        $path = $this->htmlToPdfFile($this->riskHtml($client, $tenant));
+
+        return response()->download($path, $this->fileName('RISK', $client), [
+            'Content-Type' => 'application/pdf',
+        ])->deleteFileAfterSend(true);
+    }
+
+    private function riskHtml(BullionClient $client, $tenant): string
+    {
+        $client->loadMissing(['signatories', 'shareholders', 'ubos']);
+        $isCsp = \App\Support\ClientWorkflow::enabled($tenant);
+
+        return view('tenant.reports.risk_pdf', [
+            'tenant'     => $tenant,
+            'client'     => $client,
+            'sections'   => \App\Support\RiskFactors::sections($client, $isCsp),
+            'assessment' => $client->risk_assessment_data ?? [],
+        ])->render();
+    }
+
+    private function htmlToPdfFile(string $html): string
+    {
+        if (!is_dir(storage_path('app/tmp'))) mkdir(storage_path('app/tmp'), 0755, true);
+        $path = storage_path('app/tmp/page_' . uniqid('', true) . '.pdf');
+        putenv('HOME=/tmp');
+
+        \Spatie\Browsershot\Browsershot::html($html)
+            ->setChromePath('/usr/bin/google-chrome-stable')
+            ->setNodeModulePath('/usr/lib/node_modules')
+            ->addChromiumArguments(['disable-dev-shm-usage', 'disable-gpu', 'no-zygote'])
+            ->format('A4')
+            ->noSandbox()
+            ->showBackground()
+            ->setOption('preferCSSPageSize', true)
+            ->timeout(60)
+            ->save($path);
+
+        return $path;
+    }
+
+    // ── Full client file: KYC, screening and risk assessment in one PDF ──────
+
+    public function fullFile(string $slug, BullionClient $client)
+    {
+        $tenant = app('tenant');
+        abort_if($client->tenant_id !== $tenant->id, 404);
+        $client->load(['signatories', 'shareholders', 'ubos']);
+        set_time_limit(180);
+
+        $parts = [];
+        $out   = null;
+        try {
+            $parts[] = $this->buildKycPdfFile($client, $tenant);
+            $parts[] = $this->htmlToPdfFile($this->screeningHtml($client, $tenant));
+            $parts[] = $this->htmlToPdfFile($this->riskHtml($client, $tenant));
+
+            $out    = storage_path('app/tmp/file_' . uniqid('', true) . '.pdf');
+            $output = shell_exec('pdfunite ' . implode(' ', array_map('escapeshellarg', [...$parts, $out])) . ' 2>&1');
+            if (!file_exists($out)) {
+                throw new \RuntimeException('Could not join the documents: ' . $output);
+            }
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Client file PDF failed', ['client' => $client->id, 'error' => $e->getMessage()]);
+            return back()->with('error', 'Failed to generate the client file. Please try again.');
+        } finally {
+            foreach ($parts as $part) @unlink($part);
+        }
+
+        return response()->download($out, $this->fileName('CLIENT-FILE', $client), [
             'Content-Type' => 'application/pdf',
         ])->deleteFileAfterSend(true);
     }
@@ -314,6 +402,11 @@ class ReportController extends Controller
         abort_if($client->tenant_id !== $tenant->id, 404);
         $client->load(['signatories', 'shareholders']);
 
+        return response($this->screeningHtml($client, $tenant))->header('Content-Type', 'text/html; charset=UTF-8');
+    }
+
+    private function screeningHtml(BullionClient $client, $tenant): string
+    {
         $allResults = $client->screening_result['all_results'] ?? null;
 
         // Screened through Sentinel: show Sentinel's own report for every person screened
@@ -328,7 +421,7 @@ class ReportController extends Controller
                 abort_unless($html, 503, 'The screening report is temporarily unavailable. Please try again.');
                 $reports[] = $html;
             }
-            return response($sentinel::combineReports($reports))->header('Content-Type', 'text/html; charset=UTF-8');
+            return $sentinel::combineReports($reports);
         }
 
         // Fallback — if old format, wrap main result only
@@ -340,7 +433,8 @@ class ReportController extends Controller
             ]];
         }
 
-        return view('tenant.reports.screening_pdf', compact('tenant', 'client', 'allResults'));
+        // A null result list must stay unset so the view applies its own default
+        return view('tenant.reports.screening_pdf', array_filter(compact('tenant', 'client', 'allResults')))->render();
     }
 
     // ── Standalone screening log PDF (no client link) ─────────────────────

@@ -11,14 +11,6 @@ $isCorporate = $client->client_type !== 'individual';
 $isCsp = \App\Support\ClientWorkflow::enabled($tenant);   // company services ask about services, not metals
 $saved = $client->risk_assessment_data ?? [];
 $fv = fn($key, $default = 0) => $saved['factors'][$key] ?? $default;
-
-// FATF high-risk countries (simplified list)
-// Countries are stored as two-letter codes; names are kept for older records
-$highRiskCountries = ['AF','BY','BF','KY','CD','HT','IR','IQ','LY','ML','MM','NI','KP','PA','RU','SO','SS','SD','SY','UG','VU','YE','Afghanistan','Belarus','Burkina Faso','Cayman Islands','Democratic Republic of Congo','Haiti','Iran','Iraq','Libya','Mali','Myanmar','Nicaragua','North Korea','Panama','Russia','Somalia','South Sudan','Sudan','Syria','Uganda','Vanuatu','Yemen'];
-$mediumRiskCountries = ['AL','BB','BW','KH','GH','JM','JO','MA','PK','PH','SN','TR','Albania','Barbados','Botswana','Cambodia','Ghana','Jamaica','Jordan','Morocco','Pakistan','Philippines','Senegal','Turkey','UAE (certain exposure)'];
-
-$clientCountry = $client->country_of_incorporation ?? $client->nationality ?? '';
-$countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($clientCountry, $mediumRiskCountries) ? 2 : 1);
 @endphp
 
 <form method="POST" action="{{ route('tenant.risk.save', [$tenant->slug, $client->id]) }}" x-data="riskForm()" @change="read()">
@@ -48,11 +40,15 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
             </p>
         </div>
     </div>
-    @if($client->risk_rating)
-    <span class="inline-flex px-3 py-1.5 rounded-full text-sm font-bold {{ $client->riskBadgeColor() }}">
-        Current: {{ ucfirst($client->risk_rating) }} risk
-    </span>
-    @endif
+    <div class="flex items-center gap-3 flex-wrap">
+        @if($client->risk_rating)
+        <span class="inline-flex px-3 py-1.5 rounded-full text-sm font-bold {{ $client->riskBadgeColor() }}">
+            Current: {{ ucfirst($client->risk_rating) }} risk
+        </span>
+        <a href="{{ route('tenant.clients.risk.pdf', [$tenant->slug, $client->id]) }}"
+           class="px-3 py-1.5 text-xs font-medium text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-50">Print assessment (PDF)</a>
+        @endif
+    </div>
 </div>
 
 {{-- Score display (stays on screen while the factors are changed) --}}
@@ -94,178 +90,9 @@ $countryRisk = in_array($clientCountry, $highRiskCountries) ? 3 : (in_array($cli
 {{-- Risk factor sections --}}
 <div class="space-y-3">
 
-    {{-- ── 1. CUSTOMER RISK ────────────────────────────────────────────── --}}
-    @include('tenant._risk_section', [
-        'title'    => '1. Customer risk',
-        'weight'   => '30%',
-        'category' => 'customer',
-        'color'    => 'blue',
-        'factors'  => [
-            ['customer_type',        'Customer type',
-                [1 => 'Regulated entity / Listed company', 2 => 'Private company / Partnership', 3 => 'Individual / Complex structure / Trust'],
-                $isCorporate ? ($client->legal_form === 'LLC' ? 2 : 2) : 3
-            ],
-            ['customer_pep',         'PEP status',
-                [1 => 'No PEP links', 2 => 'Former PEP or close associate', 3 => 'Current PEP or direct family'],
-                ($client->pep_status || $client->ubos->contains('pep_status', true)) ? 3 : 1
-            ],
-            ['customer_nationality', 'Nationality / country of incorporation risk',
-                [1 => 'Low risk country (FATF compliant)', 2 => 'Medium risk country (enhanced monitoring)', 3 => 'High risk / sanctioned country (FATF grey/black list)'],
-                $countryRisk
-            ],
-            ['customer_transparency','Ownership transparency',
-                [1 => 'Clear, simple ownership — full UBO identified', 2 => 'Some complexity — multiple layers but disclosed', 3 => 'Complex / opaque — nominee, bearer shares, or unverified UBO'],
-                2
-            ],
-            ['customer_adverse',     'Adverse media / prior issues',
-                [1 => 'None found', 2 => 'Minor / historical issues', 3 => 'Significant adverse media or prior regulatory action'],
-                1
-            ],
-        ],
-        'saved' => $fv,
-    ])
-
-    {{-- ── 2. GEOGRAPHIC RISK ──────────────────────────────────────────── --}}
-    @include('tenant._risk_section', [
-        'title'    => '2. Geographic risk',
-        'weight'   => '25%',
-        'category' => 'geographic',
-        'color'    => 'purple',
-        'factors'  => [
-            ['geographic_country',     'Country of incorporation / residence',
-                [1 => 'UAE or FATF member state (low risk)', 2 => 'Medium risk jurisdiction (increased monitoring)', 3 => 'FATF grey/black list, sanctioned, or high-risk jurisdiction'],
-                $countryRisk
-            ],
-            ['geographic_transactions','Countries involved in transactions',
-                [1 => 'UAE only', 2 => 'Other GCC / FATF member states', 3 => 'High-risk or sanctioned jurisdictions'],
-                1
-            ],
-            ['geographic_exposure',    'Exposure to high-risk jurisdictions',
-                [1 => 'No exposure', 2 => 'Limited / historical exposure', 3 => 'Regular transactions or strong connections'],
-                1
-            ],
-        ],
-        'saved' => $fv,
-    ])
-
-    {{-- ── 3. PRODUCT / SERVICE RISK ──────────────────────────────────── --}}
-    @if($isCsp)
-    @include('tenant._risk_section', [
-        'title'    => '3. Service risk',
-        'weight'   => '20%',
-        'category' => 'service',
-        'color'    => 'amber',
-        'factors'  => [
-            ['service_type',       'Services being provided',
-                [1 => 'Company secretarial or compliance support', 2 => 'Company formation or registered address', 3 => 'Nominee director / shareholder, or control of client funds'],
-                match($client->extra_data['service_type'] ?? null) { 'secretarial' => 1, 'nominee' => 3, default => 2 }
-            ],
-            ['service_purpose',    'Purpose of the company being served',
-                [1 => 'Clear operating business with a UAE presence', 2 => 'Holding or investment structure with a clear rationale', 3 => 'Unclear purpose or no apparent commercial reason'],
-                2
-            ],
-            ['service_anonymity',  'Scope for hiding ownership or control',
-                [1 => 'Owners manage the company directly', 2 => 'Some layering, fully documented', 3 => 'Nominees, bearer instruments or unverified controllers'],
-                1
-            ],
-        ],
-        'saved' => $fv,
-    ])
-    @else
-    @include('tenant._risk_section', [
-        'title'    => '3. Product / service risk',
-        'weight'   => '20%',
-        'category' => 'product',
-        'color'    => 'amber',
-        'factors'  => [
-            ['product_type',       'Type of precious metals / stones dealt',
-                [1 => 'Finished jewellery / retail', 2 => 'Gold bars, coins, or mixed', 3 => 'Raw / unrefined gold or conflict minerals'],
-                2
-            ],
-            ['product_purpose',    'Purpose of business relationship',
-                [1 => 'Personal / retail use (small amounts)', 2 => 'Investment / trading (standard)', 3 => 'Large-scale trading / export / import'],
-                $isCorporate ? 2 : 1
-            ],
-            ['product_anonymity',  'Product anonymity risk',
-                [1 => 'Low anonymity — full documentation required', 2 => 'Some anonymity — partial cash component', 3 => 'High anonymity — cash, bearer instruments, or no documentation'],
-                1
-            ],
-        ],
-        'saved' => $fv,
-    ])
-
-    @endif
-
-    {{-- ── 4. TRANSACTION RISK ─────────────────────────────────────────── --}}
-    @include('tenant._risk_section', [
-        'title'    => '4. Transaction risk',
-        'weight'   => '15%',
-        'category' => 'transaction',
-        'color'    => 'orange',
-        'factors'  => [
-            ['transaction_volume',    'Expected monthly volume',
-                [1 => 'Low (under AED 50,000)', 2 => 'Medium (AED 50,000 – 500,000)', 3 => 'High (over AED 500,000)'],
-                $client->expected_monthly_volume ? ($client->expected_monthly_volume < 50000 ? 1 : ($client->expected_monthly_volume < 500000 ? 2 : 3)) : 1
-            ],
-            ['transaction_frequency', 'Transaction frequency',
-                [1 => '1–5 per month', 2 => '6–15 per month', 3 => 'More than 15 per month'],
-                match($client->expected_monthly_frequency) { '1-5' => 1, '6-15' => 2, null => $isCsp ? 1 : 3, default => 3 }
-            ],
-            ['transaction_cash',      'Cash component',
-                [1 => 'No cash — bank transfers only', 2 => 'Occasional cash (below AED 55,000 threshold)', 3 => 'Frequent or large cash transactions'],
-                1
-            ],
-            ['transaction_pattern',   'Transaction pattern consistency',
-                [1 => 'Consistent with stated purpose', 2 => 'Minor deviations — explainable', 3 => 'Unusual / inconsistent with business profile'],
-                1
-            ],
-        ],
-        'saved' => $fv,
-    ])
-
-    {{-- ── 5. CHANNEL / DELIVERY RISK ─────────────────────────────────── --}}
-    @include('tenant._risk_section', [
-        'title'    => '5. Channel / delivery risk',
-        'weight'   => '5%',
-        'category' => 'channel',
-        'color'    => 'teal',
-        'factors'  => [
-            ['channel_relationship', 'Business relationship channel',
-                [1 => 'Face-to-face — identity verified in person', 2 => 'Mixed — some remote interaction', 3 => 'Entirely non-face-to-face'],
-                1
-            ],
-            ['channel_intermediary', 'Intermediary involvement',
-                [1 => 'Direct relationship — no intermediary', 2 => 'Regulated intermediary (lawyer, broker)', 3 => 'Unknown or unregulated intermediary'],
-                1
-            ],
-        ],
-        'saved' => $fv,
-    ])
-
-    {{-- ── 6. SUPPLY CHAIN RISK ───────────────────────────────────────── --}}
-    @unless($isCsp)
-    @include('tenant._risk_section', [
-        'title'    => '6. Supply chain risk (DNFBP specific)',
-        'weight'   => '5%',
-        'category' => 'supply_chain',
-        'color'    => 'red',
-        'factors'  => [
-            ['supply_chain_cahra',  'CAHRA exposure (Conflict-Affected & High-Risk Areas)',
-                [1 => 'No CAHRA exposure — declared and verified', 2 => 'Possible CAHRA links — needs monitoring', 3 => 'CAHRA exposure confirmed or suspected'],
-                $client->decl_cahra ? 1 : 2
-            ],
-            ['supply_chain_source', 'Gold / precious metal sourcing',
-                [1 => 'UAE licensed supplier — documented supply chain', 2 => 'Mixed or partially documented supply chain', 3 => 'Undocumented, unknown, or high-risk origin'],
-                1
-            ],
-            ['supply_chain_tfs',    'TFS (Targeted Financial Sanctions) exposure',
-                [1 => 'No TFS links identified', 2 => 'Possible indirect exposure', 3 => 'Direct TFS exposure or confirmed sanctions link'],
-                $client->screening_status === 'match' ? 3 : 1
-            ],
-        ],
-        'saved' => $fv,
-    ])
-    @endunless
+    @foreach(\App\Support\RiskFactors::sections($client, $isCsp) as $section)
+    @include('tenant._risk_section', $section + ['saved' => $fv])
+    @endforeach
 
 </div>
 

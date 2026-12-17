@@ -374,6 +374,8 @@ Route::prefix('{slug}')
         Route::delete('/goaml/{report}',       [GoamlController::class, 'destroy'])->name('goaml.destroy');
         Route::get('/settings',                    [TenantSettingsController::class, 'index'])->name('settings');
         Route::get('/clients/{client}/kyc-pdf',        [ReportController::class, 'kycPdf'])->name('clients.kyc.pdf');
+        Route::get('/clients/{client}/full-file',      [ReportController::class, 'fullFile'])->name('clients.file.pdf');
+        Route::get('/clients/{client}/risk-pdf',       [ReportController::class, 'riskPdf'])->name('clients.risk.pdf');
         Route::get('/clients/{client}/kyc-docx',       [ReportController::class, 'kycDocx'])->name('clients.kyc.docx');
         Route::get('/kyc-blank-template',              [ReportController::class, 'kycBlankDocx'])->name('kyc.blank');
         Route::get('/clients/{client}/screening-pdf',  [ReportController::class, 'screeningPdf'])->name('clients.screening.pdf');
