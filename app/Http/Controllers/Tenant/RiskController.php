@@ -93,7 +93,7 @@ class RiskController extends Controller
         $finalRating = $request->input('rating_override') ?: $suggestedRating;
 
         // Determine CDD type
-        $cddType = $finalRating === 'high' ? 'enhanced' : 'standard';
+        $cddType = \App\Support\RiskRules::cddType($finalRating);
 
         $assessmentData = [
             'factors'          => $factors,

@@ -10,6 +10,16 @@ class RiskRules
     public const MEDIUM_SCORE = 1.7;
     public const HIGH_SCORE   = 2.4;
 
+    /** Level of due diligence each rating calls for. */
+    public static function cddType(string $rating): string
+    {
+        return match ($rating) {
+            'high'  => 'enhanced',
+            'low'   => 'simplified',
+            default => 'standard',
+        };
+    }
+
     /** Rated High, any one of these makes the client High risk. */
     public const FORCES_HIGH = [
         'customer_pep'         => 'current PEP',

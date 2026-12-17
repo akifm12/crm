@@ -504,7 +504,7 @@
                     @include('tenant.clients._select', ['name'=>'expected_monthly_frequency','label'=>'Transaction frequency','options'=>['1-5'=>'1–5 per month','6-15'=>'6–15 per month','16-30'=>'16–30 per month','30+'=>'More than 30 per month']])
                 </div>
             </template>
-            @include('tenant.clients._select', ['name'=>'cdd_type','label'=>'CDD type','options'=>['standard'=>'Standard CDD','enhanced'=>'Enhanced Due Diligence (EDD)'],'default'=>'standard'])
+            @include('tenant.clients._select', ['name'=>'cdd_type','label'=>'CDD type','options'=>['simplified'=>'Simplified Due Diligence (SDD)','standard'=>'Standard CDD','enhanced'=>'Enhanced Due Diligence (EDD)'],'default'=>'standard'])
         </div>
         <div>
             <label class="block text-sm font-semibold text-gray-700 mb-2">Customer risk rating</label>

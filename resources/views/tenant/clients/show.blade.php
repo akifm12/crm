@@ -1176,6 +1176,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">CDD type</label>
                         <select name="cdd_type" required class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                            <option value="simplified" {{ $client->cdd_type==='simplified' ? 'selected' : '' }}>Simplified Due Diligence (SDD)</option>
                             <option value="standard" {{ $client->cdd_type==='standard' ? 'selected' : '' }}>Standard CDD</option>
                             <option value="enhanced" {{ $client->cdd_type==='enhanced' ? 'selected' : '' }}>Enhanced Due Diligence (EDD)</option>
                         </select>

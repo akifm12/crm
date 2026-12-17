@@ -866,7 +866,7 @@ PROMPT;
     {
         $tenant = app('tenant');
         abort_if($client->tenant_id !== $tenant->id, 404);
-        $request->validate(['risk_rating' => 'required|in:low,medium,high', 'cdd_type' => 'required|in:standard,enhanced', 'next_review_date' => 'nullable|date', 'risk_notes' => 'nullable|string']);
+        $request->validate(['risk_rating' => 'required|in:low,medium,high', 'cdd_type' => 'required|in:simplified,standard,enhanced', 'next_review_date' => 'nullable|date', 'risk_notes' => 'nullable|string']);
         $client->update($request->only(['risk_rating', 'cdd_type', 'next_review_date', 'risk_notes'])
             + ['risk_assessed_at' => now(), 'risk_assessed_by' => auth()->id()]);
         return redirect(route('tenant.clients.show', [$tenant->slug, $client->id]) . '?tab=risk')->with('success', 'Risk rating updated.');
