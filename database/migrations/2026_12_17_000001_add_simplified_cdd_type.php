@@ -5,10 +5,11 @@ use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
-    // Low-risk clients get simplified due diligence, so the column needs the third value
+    // Low-risk clients get simplified due diligence, so the column needs the third value.
+    // Appended at the end so MySQL adds it without rewriting the rows (some hold legacy 0000-00-00 dates).
     public function up(): void
     {
-        DB::statement("ALTER TABLE bullion_clients MODIFY cdd_type ENUM('simplified','standard','enhanced') NOT NULL DEFAULT 'standard'");
+        DB::statement("ALTER TABLE bullion_clients MODIFY cdd_type ENUM('standard','enhanced','simplified') NOT NULL DEFAULT 'standard', ALGORITHM=INSTANT");
     }
 
     public function down(): void
