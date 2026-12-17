@@ -12,24 +12,24 @@
 <meta charset="UTF-8">
 <title>Risk Assessment — {{ $client->displayName() }}</title>
 <style>
-@page { size: A4; margin: 14mm; }
+@page { size: A4; margin: 11mm 12mm; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #1a1a1a; }
+body { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #1a1a1a; }
 header { display: flex; justify-content: space-between; border-bottom: 2px solid #0e4d8a; padding-bottom: 8px; margin-bottom: 14px; }
 h1 { font-size: 15pt; color: #0e4d8a; }
 .meta { font-size: 8.5pt; color: #555; text-align: right; line-height: 1.5; }
-h2 { font-size: 9.5pt; color: #0e4d8a; text-transform: uppercase; letter-spacing: .4px; margin: 14px 0 5px; break-after: avoid; }
+h2 { font-size: 9.5pt; color: #0e4d8a; text-transform: uppercase; letter-spacing: .4px; margin: 8px 0 3px; break-after: avoid; }
 table { width: 100%; border-collapse: collapse; }
-th, td { border: 1px solid #d5dbe3; padding: 4px 8px; text-align: left; vertical-align: top; }
+th, td { border: 1px solid #d5dbe3; padding: 2.5px 8px; text-align: left; vertical-align: top; }
 th { background: #eef2f7; font-size: 8.5pt; }
 tr { break-inside: avoid; }
 .summary td:nth-child(odd) { width: 22%; background: #f8fafc; color: #555; }
 .summary td:nth-child(even) { width: 28%; font-weight: bold; }
 .l1 { color: #15803d; } .l2 { color: #b45309; } .l3 { color: #b91c1c; }
 .note { border: 1px solid #d5dbe3; padding: 8px 10px; white-space: pre-line; }
-.sign { display: flex; gap: 30px; margin-top: 34px; break-inside: avoid; }
-.sign div { flex: 1; border-top: 1px solid #333; padding-top: 6px; font-size: 8.5pt; line-height: 1.8; }
-footer { margin-top: 18px; font-size: 7.5pt; color: #777; text-align: center; }
+.sign { display: flex; gap: 30px; margin-top: 24px; break-inside: avoid; }
+.sign div { flex: 1; border-top: 1px solid #333; padding-top: 6px; font-size: 8.5pt; line-height: 1.6; }
+footer { margin-top: 10px; font-size: 7.5pt; color: #777; text-align: center; }
 </style>
 </head>
 <body>
