@@ -29,6 +29,8 @@ tr { break-inside: avoid; }
 .note { border: 1px solid #d5dbe3; padding: 8px 10px; white-space: pre-line; }
 .sign { display: flex; gap: 30px; margin-top: 24px; break-inside: avoid; }
 .sign div { flex: 1; border-top: 1px solid #333; padding-top: 6px; font-size: 8.5pt; line-height: 1.6; }
+.signoff { break-inside: avoid; }
+.signoff .sign { margin-top: 40px; }
 footer { margin-top: 10px; font-size: 7.5pt; color: #777; text-align: center; }
 </style>
 </head>
@@ -95,10 +97,23 @@ footer { margin-top: 10px; font-size: 7.5pt; color: #777; text-align: center; }
 <div class="note">{{ $client->risk_notes }}</div>
 @endif
 
+@if($combined)
+@php $signatory = $client->signatories->first(); @endphp
+<section class="signoff">
+    <h2>Sign-off for this client file</h2>
+    <p>One sign-off for the whole file. The client confirms the information and declarations in the KYC pack. The MLRO and senior management confirm the screening reports and the risk assessment.</p>
+    <div class="sign">
+        <div><strong>Client / Authorised Signatory</strong><br>Name: {{ $signatory?->full_name ?? $client->displayName() }}<br>Position: {{ $signatory?->position }}<br>Date:</div>
+        <div><strong>MLRO / Compliance Officer</strong><br>Name: {{ $tenant->mlro_name }}<br>Date:</div>
+        <div><strong>Senior Management</strong><br>Name:<br>Date:</div>
+    </div>
+</section>
+@else
 <div class="sign">
     <div><strong>MLRO / Compliance Officer</strong><br>Name: {{ $tenant->mlro_name ?? '' }}<br>Date:</div>
     <div><strong>Senior Management</strong><br>Name:<br>Date:</div>
 </div>
+@endif
 
 <footer>Confidential — for AML/CFT compliance purposes only.</footer>
 </body>

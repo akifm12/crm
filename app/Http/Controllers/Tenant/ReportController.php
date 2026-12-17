@@ -273,9 +273,11 @@ class ReportController extends Controller
         return $prefix . '-' . Str::upper(Str::slug($client->displayName())) . '-' . now()->format('Ymd') . '.pdf';
     }
 
-    private function buildKycPdfFile(BullionClient $client, $tenant): string
+    private function buildKycPdfFile(BullionClient $client, $tenant, bool $combined = false): string
     {
-        $docxPath = $this->generateKycDocx($this->buildKycData($client, $tenant), 'KYC-' . uniqid('', true));
+        // In the combined client file the one sign-off sits at the very end instead
+        $data     = $this->buildKycData($client, $tenant) + ['no_signature' => $combined];
+        $docxPath = $this->generateKycDocx($data, 'KYC-' . uniqid('', true));
 
         $tmpDir  = storage_path('app/tmp');
         $soffice = env('SOFFICE_PATH', 'soffice');
@@ -305,7 +307,7 @@ class ReportController extends Controller
         ])->deleteFileAfterSend(true);
     }
 
-    private function riskHtml(BullionClient $client, $tenant): string
+    private function riskHtml(BullionClient $client, $tenant, bool $combined = false): string
     {
         $client->loadMissing(['signatories', 'shareholders', 'ubos']);
         $isCsp = \App\Support\ClientWorkflow::enabled($tenant);
@@ -315,6 +317,7 @@ class ReportController extends Controller
             'client'     => $client,
             'sections'   => \App\Support\RiskFactors::sections($client, $isCsp),
             'assessment' => $client->risk_assessment_data ?? [],
+            'combined'   => $combined,
         ])->render();
     }
 
@@ -350,9 +353,11 @@ class ReportController extends Controller
         $parts = [];
         $out   = null;
         try {
-            $parts[] = $this->buildKycPdfFile($client, $tenant);
-            $parts[] = $this->htmlToPdfFile($this->screeningHtml($client, $tenant));
-            $parts[] = $this->htmlToPdfFile($this->riskHtml($client, $tenant));
+            $parts[] = $this->buildKycPdfFile($client, $tenant, true);
+            // Hide the blank signature lines; a sign-off already recorded in Sentinel stays
+            $noLines = '<style>.sign:not(:has(.sig)), .sig-section { display: none !important; }</style></head>';
+            $parts[] = $this->htmlToPdfFile(str_replace('</head>', $noLines, $this->screeningHtml($client, $tenant)));
+            $parts[] = $this->htmlToPdfFile($this->riskHtml($client, $tenant, true));
 
             $out    = storage_path('app/tmp/file_' . uniqid('', true) . '.pdf');
             $output = shell_exec('pdfunite ' . implode(' ', array_map('escapeshellarg', [...$parts, $out])) . ' 2>&1');

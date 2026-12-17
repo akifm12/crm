@@ -748,6 +748,8 @@ body.push(gap(12));
 // ════════════════════════════════════════════════════════════════════════════════
 // AUTHORIZATION & SIGNATURE
 // ════════════════════════════════════════════════════════════════════════════════
+// Left out of the combined client file, which has a single sign-off on its last page
+if (!d.no_signature) {
 body.push(
     ...sectionHeading('Authorization & Signature', true),
     gap(4),
@@ -770,6 +772,7 @@ body.push(
         ]})],
     }),
 );
+}
 
 // ════════════════════════════════════════════════════════════════════════════════
 // ASSEMBLE DOCUMENT
