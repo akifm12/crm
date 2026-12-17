@@ -591,7 +591,12 @@ if (!BLANK) {
 // ════════════════════════════════════════════════════════════════════════════════
 // SECTION 7 — COMPLIANCE QUESTIONNAIRE (corporate only)
 // ════════════════════════════════════════════════════════════════════════════════
-if (isCorp) {
+if (isCorp && d.csp_questions) {
+    // Company service providers answer one short set (App\Support\CspQuestionnaire)
+    body.push(new Paragraph({ children: [new PageBreak()], spacing: { after: 0 } }));
+    body.push(...sectionHeading('Compliance Questionnaire'));
+    body.push(qTable(Object.entries(d.csp_questions).map(([key, q], i) => qRow(q, qa(key, null), i % 2 === 1))), gap(6));
+} else if (isCorp) {
     body.push(new Paragraph({ children: [new PageBreak()], spacing: { after: 0 } }));
     body.push(...sectionHeading('Compliance Questionnaire'));
 

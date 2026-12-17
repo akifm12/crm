@@ -139,6 +139,7 @@ class ReportController extends Controller
             'signatory_title' => $sig?->position ?? 'Client / Authorized Signatory',
             'mlro_name'       => $tenant->mlro_name ?? '',
             'questionnaire'   => $client->questionnaire ?? null,
+            'csp_questions'   => $csp ? \App\Support\CspQuestionnaire::QUESTIONS : null,
             'declaration'     => $csp ? \App\Support\CspDeclaration::clauses(! $isCorp, $tenant->name) : null,
             'closing'         => \App\Support\CspDeclaration::closing($tenant->name),
         ];

@@ -521,6 +521,11 @@
             ['questionnaire[cp_high_value]',   'Are your typical transactions high-value?'],
             ['questionnaire[cp_outsourcing]',  'Do you outsource any of your operations to third parties?'],
         ]));
+
+        if (\App\Support\ClientWorkflow::enabled($tenant)) {
+            $euQFill = \App\Support\CspQuestionnaire::rows('questionnaire[%s]');
+            $ddQFill = [];
+        }
     @endphp
     <div x-show="clientType !== 'individual' && step === 6" x-cloak class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-4">
         <div class="px-5 py-4 border-b border-gray-100">
@@ -531,7 +536,7 @@
 
         {{-- Part A --}}
         <div>
-            <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">A — Entity Undertaking</p>
+            <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">{{ \App\Support\ClientWorkflow::enabled($tenant) ? 'Undertaking' : 'A — Entity Undertaking' }}</p>
             <div class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden">
             @foreach($euQFill as $i => [$fname, $label])
             <div class="flex items-start gap-4 px-4 py-3 {{ $i % 2 === 1 ? 'bg-gray-50/50' : 'bg-white' }}">
@@ -551,6 +556,7 @@
             </div>
         </div>
 
+        @if($ddQFill)
         {{-- Part B --}}
         <div>
             <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">B — AML/CFT &amp; Compliance Program</p>
@@ -572,6 +578,7 @@
             @endforeach
             </div>
         </div>
+        @endif
 
         @unless(\App\Support\ClientWorkflow::enabled($tenant))
         {{-- Part C --}}

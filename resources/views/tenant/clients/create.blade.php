@@ -597,11 +597,16 @@
             ['questionnaire[dd_policy_updates]',            'Regularly reviews and updates compliance policies per changes in legislation?'],
             ['questionnaire[dd_training]',                  'Provides ongoing AML/CFT compliance training to employees?'],
         ]);
+
+        if (\App\Support\ClientWorkflow::enabled($tenant)) {
+            $euQCreate = \App\Support\CspQuestionnaire::rows('questionnaire[%s]');
+            $ddQCreate = [];
+        }
     @endphp
 
     {{-- Part A --}}
     <div>
-        <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">A — Entity Undertaking</p>
+        <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">{{ \App\Support\ClientWorkflow::enabled($tenant) ? 'Undertaking' : 'A — Entity Undertaking' }}</p>
         <div class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden">
         @foreach($euQCreate as $i => [$fname, $label])
         <div class="flex items-start gap-4 px-4 py-3 {{ $i % 2 === 1 ? 'bg-gray-50/50' : 'bg-white' }}">
@@ -621,7 +626,8 @@
         </div>
     </div>
 
-    {{-- Part B --}}
+    @if($ddQCreate)
+        {{-- Part B --}}
     <div>
         <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">B — AML/CFT &amp; Compliance Program</p>
         <div class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden">
@@ -642,7 +648,9 @@
         @endforeach
         </div>
     </div>
+        @endif
 
+    @unless(\App\Support\ClientWorkflow::enabled($tenant))
     {{-- Part C --}}
     <div>
         <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">C — Counterparty &amp; Business Profile</p>
@@ -705,6 +713,7 @@
 
         </div>
     </div>
+    @endunless
 
     <p class="text-xs text-gray-400">You can update these answers later from the Undertaking tab on the client profile.</p>
     </div>

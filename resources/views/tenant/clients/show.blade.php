@@ -1258,6 +1258,15 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
 
         $answeredCount = count(array_filter($q, fn($v) => $v !== null));
         $totalCount    = count($euQuestions) + count($ddQuestions) + count($cpYnQuestions) + 3; // +3 text fields
+
+        // Company service providers answer one short set instead
+        $isCspQ = \App\Support\ClientWorkflow::enabled($tenant);
+        if ($isCspQ) {
+            $euQuestions   = \App\Support\CspQuestionnaire::rows();
+            $ddQuestions   = [];
+            $answeredCount = count(array_intersect_key($q, \App\Support\CspQuestionnaire::QUESTIONS));
+            $totalCount    = count($euQuestions);
+        }
     @endphp
 
     <form method="POST" action="{{ route('tenant.clients.questionnaire', [$tenant->slug, $client->id]) }}">
@@ -1286,7 +1295,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
         {{-- ── PART A: ENTITY UNDERTAKING ─────────────────────────────────── --}}
         <div class="bg-white rounded-xl border border-gray-200 mb-5">
             <div class="px-5 py-3 border-b border-gray-100 bg-gray-50 rounded-t-xl">
-                <p class="text-xs font-bold text-gray-500 uppercase tracking-wide">A — Entity Undertaking</p>
+                <p class="text-xs font-bold text-gray-500 uppercase tracking-wide">{{ $isCspQ ? 'Undertaking' : 'A — Entity Undertaking' }}</p>
                 <p class="text-xs text-gray-400 mt-0.5">Select Yes or No for each statement. These form part of the signed KYC pack.</p>
             </div>
             <div class="divide-y divide-gray-100">
@@ -1312,6 +1321,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
             </div>
         </div>
 
+        @if($ddQuestions)
         {{-- ── PART B: AML/CFT & COMPLIANCE PROGRAM ───────────────────────── --}}
         <div class="bg-white rounded-xl border border-gray-200 mb-5">
             <div class="px-5 py-3 border-b border-gray-100 bg-gray-50 rounded-t-xl">
@@ -1339,6 +1349,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
             @endforeach
             </div>
         </div>
+        @endif
 
         @unless(\App\Support\ClientWorkflow::enabled($tenant))
         {{-- ── PART C: COUNTERPARTY & BUSINESS PROFILE ────────────────────── --}}

@@ -310,6 +310,7 @@ PROMPT;
             'dd_background_checks', 'dd_policy_updates', 'dd_training',
             'cp_smelting', 'cp_manufacturing', 'cp_jewelry', 'cp_mines',
             'cp_overseas', 'cp_export_docs', 'cp_services', 'cp_high_value', 'cp_outsourcing',
+            ...array_keys(\App\Support\CspQuestionnaire::QUESTIONS),
         ];
         $questionnaireInput = $request->input('questionnaire', []);
         $questionnaire = null;
@@ -921,6 +922,7 @@ PROMPT;
             // Counterparty
             'cp_smelting', 'cp_manufacturing', 'cp_jewelry', 'cp_mines',
             'cp_overseas', 'cp_export_docs', 'cp_services', 'cp_high_value', 'cp_outsourcing',
+            ...array_keys(\App\Support\CspQuestionnaire::QUESTIONS),
         ];
 
         $data = [];
