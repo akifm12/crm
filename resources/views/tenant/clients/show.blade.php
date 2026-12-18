@@ -187,11 +187,11 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
         <div class="flex-1"></div>
 
         {{-- Action links in tab bar --}}
-        <a href="{{ route('tenant.clients.file.pdf', [$tenant->slug, $client->id]) }}"
+        <a href="{{ route('tenant.clients.assessment.pdf', [$tenant->slug, $client->id]) }}"
            x-data="{ busy: false }" @click="busy = true; setTimeout(() => busy = false, 20000)"
-           title="KYC, screening reports and risk assessment in one PDF"
+           title="Screening reports and risk assessment in one PDF, with MLRO and senior management sign-off"
            class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition whitespace-nowrap flex-shrink-0">
-            <span x-text="busy ? 'Preparing…' : 'Full client file'">Full client file</span>
+            <span x-text="busy ? 'Preparing…' : 'Screening + Risk PDF'">Screening + Risk PDF</span>
         </a>
         <a href="{{ route('tenant.clients.kyc.pdf', [$tenant->slug, $client->id]) }}"
            class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-50 transition whitespace-nowrap flex-shrink-0">

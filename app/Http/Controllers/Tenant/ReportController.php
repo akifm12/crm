@@ -273,10 +273,9 @@ class ReportController extends Controller
         return $prefix . '-' . Str::upper(Str::slug($client->displayName())) . '-' . now()->format('Ymd') . '.pdf';
     }
 
-    private function buildKycPdfFile(BullionClient $client, $tenant, bool $combined = false): string
+    private function buildKycPdfFile(BullionClient $client, $tenant): string
     {
-        // In the combined client file the one sign-off sits at the very end instead
-        $data     = $this->buildKycData($client, $tenant) + ['no_signature' => $combined];
+        $data     = $this->buildKycData($client, $tenant);
         $docxPath = $this->generateKycDocx($data, 'KYC-' . uniqid('', true));
 
         $tmpDir  = storage_path('app/tmp');
@@ -341,9 +340,9 @@ class ReportController extends Controller
         return $path;
     }
 
-    // ── Full client file: KYC, screening and risk assessment in one PDF ──────
+    // ── Assessment file: screening reports and risk assessment in one PDF ─────
 
-    public function fullFile(string $slug, BullionClient $client)
+    public function assessmentFile(string $slug, BullionClient $client)
     {
         $tenant = app('tenant');
         abort_if($client->tenant_id !== $tenant->id, 404);
@@ -353,7 +352,6 @@ class ReportController extends Controller
         $parts = [];
         $out   = null;
         try {
-            $parts[] = $this->buildKycPdfFile($client, $tenant, true);
             // Hide the blank signature lines; a sign-off already recorded in Sentinel stays
             $noLines = '<style>.sign:not(:has(.sig)), .sig-section { display: none !important; }</style></head>';
             $parts[] = $this->htmlToPdfFile(str_replace('</head>', $noLines, $this->screeningHtml($client, $tenant)));
@@ -367,13 +365,13 @@ class ReportController extends Controller
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            Log::error('Client file PDF failed', ['client' => $client->id, 'error' => $e->getMessage()]);
-            return back()->with('error', 'Failed to generate the client file. Please try again.');
+            Log::error('Assessment file PDF failed', ['client' => $client->id, 'error' => $e->getMessage()]);
+            return back()->with('error', 'Failed to generate the assessment file. Please try again.');
         } finally {
             foreach ($parts as $part) @unlink($part);
         }
 
-        return response()->download($out, $this->fileName('CLIENT-FILE', $client), [
+        return response()->download($out, $this->fileName('ASSESSMENT', $client), [
             'Content-Type' => 'application/pdf',
         ])->deleteFileAfterSend(true);
     }

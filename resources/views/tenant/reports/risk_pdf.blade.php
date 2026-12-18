@@ -98,12 +98,10 @@ footer { margin-top: 10px; font-size: 7.5pt; color: #777; text-align: center; }
 @endif
 
 @if($combined)
-@php $signatory = $client->signatories->first(); @endphp
 <section class="signoff">
-    <h2>Sign-off for this client file</h2>
-    <p>One sign-off for the whole file. The client confirms the information and declarations in the KYC pack. The MLRO and senior management confirm the screening reports and the risk assessment.</p>
+    <h2>Sign-off for the screening and risk assessment</h2>
+    <p>One sign-off covering the screening reports and the risk assessment in this file.</p>
     <div class="sign">
-        <div><strong>Client / Authorised Signatory</strong><br>Name: {{ $signatory?->full_name ?? $client->displayName() }}<br>Position: {{ $signatory?->position }}<br>Date:</div>
         <div><strong>MLRO / Compliance Officer</strong><br>Name: {{ $tenant->mlro_name }}<br>Date:</div>
         <div><strong>Senior Management</strong><br>Name:<br>Date:</div>
     </div>
