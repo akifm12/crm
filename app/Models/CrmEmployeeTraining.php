@@ -20,6 +20,13 @@ class CrmEmployeeTraining extends Model
         static::creating(function ($model) {
             $model->public_token ??= Str::random(32);
         });
+
+        // Every certificate is valid for one year from the training date unless a date is given
+        static::saving(function ($model) {
+            if (!$model->expiry_date && $model->training_date) {
+                $model->expiry_date = $model->training_date->copy()->addYear();
+            }
+        });
     }
 
     protected $casts = [
