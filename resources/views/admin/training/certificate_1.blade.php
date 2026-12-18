@@ -67,8 +67,8 @@ body { font-family: 'CertSans', Helvetica, Arial, sans-serif; color: #10264a; }
 
 .facts.two { grid-template-columns: 1fr 2.35fr; }
 .sign { margin-top: 12mm; display: flex; align-items: flex-end; justify-content: space-between; }
-.sig { width: 78mm; position: relative; padding-top: 2.6mm; border-top: .35mm solid var(--ink); }
-.sig img { position: absolute; left: 4mm; bottom: calc(100% - 1.2mm); height: 20mm; mix-blend-mode: multiply; }
+.sig { width: 78mm; position: relative; padding-top: 3.6mm; border-top: .35mm solid var(--ink); }
+.sig img { position: absolute; left: 4mm; bottom: calc(100% - 4.6mm); height: 20mm; mix-blend-mode: multiply; }
 .sig b { display: block; font-size: 10.5pt; font-weight: 600; }
 .sig span { display: block; margin-top: .8mm; font-size: 8pt; color: var(--slate); }
 .stamp { width: 25mm; height: 25mm; margin-right: 6mm; object-fit: contain; mix-blend-mode: multiply; opacity: .92; }
