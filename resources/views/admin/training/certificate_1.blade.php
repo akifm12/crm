@@ -1,549 +1,130 @@
+{{-- Certificate of completion, template 1. A4 landscape, rendered to PDF with headless Chrome.
+     Fonts (OFL: Cormorant Garamond, Figtree) are embedded from resources/fonts/certificate. --}}
+@php
+    $font = fn (string $name) => base64_encode(file_get_contents(resource_path("fonts/certificate/{$name}.woff2")));
+    $certNo       = 'BA-TRN-' . str_pad($training->id, 5, '0', STR_PAD_LEFT);
+    $trainingDate = $training->training_date->format('d F Y');
+    $nameLen      = mb_strlen($training->employee_name);
+    $nameClass    = $nameLen > 34 ? 'longer' : ($nameLen > 24 ? 'long' : '');
+    $courseClass  = mb_strlen($training->training_type) > 105 ? 'long' : '';
+@endphp
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-
+<title>{{ $training->employee_name }} — Certificate</title>
 <style>
-    @page {
-        margin: 0;
-    }
+@font-face { font-family: 'CertSerif'; font-weight: 500; font-style: normal; src: url(data:font/woff2;base64,{{ $font('serif500') }}) format('woff2'); }
+@font-face { font-family: 'CertSerif'; font-weight: 600; font-style: normal; src: url(data:font/woff2;base64,{{ $font('serif600') }}) format('woff2'); }
+@font-face { font-family: 'CertSerif'; font-weight: 500; font-style: italic; src: url(data:font/woff2;base64,{{ $font('serifi500') }}) format('woff2'); }
+@font-face { font-family: 'CertSans'; font-weight: 400; src: url(data:font/woff2;base64,{{ $font('sans400') }}) format('woff2'); }
+@font-face { font-family: 'CertSans'; font-weight: 500; src: url(data:font/woff2;base64,{{ $font('sans500') }}) format('woff2'); }
+@font-face { font-family: 'CertSans'; font-weight: 600; src: url(data:font/woff2;base64,{{ $font('sans600') }}) format('woff2'); }
 
-    body {
-        margin: 0;
-        padding: 0;
-        font-family: Helvetica, Arial, sans-serif;
-        color: #1b2d4f;
-        background: #ffffff;
-    }
+@page { size: 297mm 210mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 297mm; height: 210mm; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: 'CertSans', Helvetica, Arial, sans-serif; color: #10264a; }
 
-    .certificate {
-        position: absolute;
-        top: 5mm;
-        left: 3mm;
-        width: 287mm;
-        height: 200mm;
-        border: 1.5mm solid #b8963e;
-    }
+:root { --navy: #0e2347; --ink: #10264a; --cyan: #1b9fd8; --slate: #5b6679; --hair: #d9dee6; }
 
-    .inner {
-        position: absolute;
-        top: 2mm;
-        left: 2mm;
-        width: 281mm;
-        height: 194mm;
-        border: 0.3mm solid #b8963e;
-    }
+.page { position: relative; width: 297mm; height: 210mm; display: grid; grid-template-columns: 72mm 1fr; overflow: hidden; }
 
-    .header {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 281mm;
-        height: 18mm;
-        background: #1b2d4f;
-    }
+/* ── Left band: identity and verification ── */
+.band { position: relative; background: var(--navy); color: #fff; padding: 15mm 9mm 13mm 11mm; display: flex; flex-direction: column; justify-content: space-between; }
+.band::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 1.4mm; background: var(--cyan); }
+.logo { width: 21mm; display: block; }
+.brand { margin-top: 5mm; font-weight: 600; font-size: 13pt; letter-spacing: .16em; text-transform: uppercase; line-height: 1.15; }
+.brand small { display: block; margin-top: 1.6mm; font-weight: 500; font-size: 6.3pt; letter-spacing: .24em; color: #8fcdee; }
+.meta dt { font-size: 6.3pt; letter-spacing: .22em; text-transform: uppercase; color: #8fcdee; font-weight: 500; }
+.meta dd { margin: 1.2mm 0 5.5mm; font-size: 10.5pt; font-weight: 600; letter-spacing: .03em; }
+.verify { display: flex; align-items: flex-end; gap: 4mm; }
+.qr { width: 25mm; height: 25mm; background: #fff; padding: 1.8mm; border-radius: 1.2mm; flex: none; }
+.qr img { width: 100%; height: 100%; display: block; }
+.verify p { font-size: 6.8pt; line-height: 1.5; color: #b9c6dc; }
+.verify strong { display: block; color: #fff; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 6.5pt; margin-bottom: .8mm; }
 
-    .header-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
+/* ── Main: the certificate ── */
+.main { padding: 15mm 20mm 11mm 21mm; display: flex; flex-direction: column; }
+.eyebrow { display: flex; align-items: center; gap: 4mm; font-weight: 600; font-size: 8.6pt; letter-spacing: .3em; text-transform: uppercase; color: var(--cyan); }
+.eyebrow::before { content: ""; width: 11mm; height: .5mm; background: var(--cyan); }
+.certify { margin-top: 15mm; font-family: 'CertSerif', Georgia, serif; font-style: italic; font-weight: 500; font-size: 13.5pt; color: var(--slate); }
+.name { margin-top: 2.2mm; font-family: 'CertSerif', Georgia, serif; font-weight: 600; font-size: 41pt; line-height: 1.05; color: var(--navy); letter-spacing: -.005em; }
+.name { text-wrap: balance; }
+.name.long { font-size: 33pt; } .name.longer { font-size: 28pt; }
+.rule { margin-top: 5mm; height: .35mm; background: var(--hair); position: relative; }
+.rule::before { content: ""; position: absolute; left: 0; top: -.15mm; width: 22mm; height: .65mm; background: var(--cyan); }
+.role { margin-top: 4.5mm; font-size: 10.5pt; color: var(--slate); font-weight: 500; letter-spacing: .01em; }
+.role b { color: var(--ink); font-weight: 600; }
+.role i { font-style: normal; margin: 0 2.4mm; color: #aab3c2; }
+.done { margin-top: 12mm; font-size: 10pt; color: var(--slate); }
+.course { margin-top: 2.6mm; max-width: 182mm; font-family: 'CertSerif', Georgia, serif; font-weight: 500; font-size: 22.5pt; line-height: 1.16; color: var(--navy); text-wrap: balance; }
+.course.long { font-size: 19pt; }
 
-    .header-table td {
-        height: 18mm;
-        vertical-align: middle;
-    }
+.facts { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 8mm; border-top: .3mm solid var(--hair); padding-top: 4mm; }
+.facts dt { font-size: 6.4pt; letter-spacing: .22em; text-transform: uppercase; color: var(--slate); font-weight: 500; }
+.facts dd { margin-top: 1.4mm; font-size: 10.5pt; font-weight: 600; color: var(--ink); }
 
-    .brand {
-        padding-left: 8mm;
-    }
+.facts.two { grid-template-columns: 1fr 2.35fr; }
+.sign { margin-top: 12mm; display: flex; align-items: flex-end; justify-content: space-between; }
+.sig { width: 78mm; position: relative; padding-top: 2.6mm; border-top: .35mm solid var(--ink); }
+.sig img { position: absolute; left: 4mm; bottom: calc(100% - 1.2mm); height: 20mm; mix-blend-mode: multiply; }
+.sig b { display: block; font-size: 10.5pt; font-weight: 600; }
+.sig span { display: block; margin-top: .8mm; font-size: 8pt; color: var(--slate); }
+.stamp { width: 25mm; height: 25mm; margin-right: 6mm; object-fit: contain; mix-blend-mode: multiply; opacity: .92; }
 
-    .brand-main {
-        font-family: Helvetica, Arial, sans-serif;
-        font-size: 15pt;
-        font-weight: bold;
-        color: #ffffff;
-    }
-
-    .brand-sub {
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 7pt;
-        color: #d0d0d0;
-        letter-spacing: 1px;
-    }
-
-    .training-label {
-        padding-right: 8mm;
-        text-align: right;
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 7pt;
-        font-weight: bold;
-        color: #d0b66a;
-    }
-
-    .main {
-        position: absolute;
-        top: 26mm;
-        left: 12mm;
-        width: 257mm;
-        text-align: center;
-    }
-
-    .certificate-title {
-        font-size: 34pt;
-        font-weight: bold;
-        line-height: 1;
-        color: #1b2d4f;
-    }
-
-    .certificate-subtitle {
-        margin-top: 2mm;
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 8pt;
-        font-weight: bold;
-        color: #b8963e;
-        letter-spacing: 2px;
-    }
-
-    .certify-text {
-        margin-top: 7mm;
-        font-size: 9pt;
-        font-style: italic;
-        color: #888888;
-    }
-
-    .employee-name {
-        margin-top: 3mm;
-        font-size: 21pt;
-        font-weight: bold;
-        color: #1b2d4f;
-    }
-
-    .divider {
-        margin: 4mm auto 0 auto;
-        width: 130mm;
-        border-collapse: collapse;
-    }
-
-    .divider-line {
-        border-bottom: 0.4mm solid #b8963e;
-        width: 45%;
-    }
-
-    .divider-symbol {
-        width: 10%;
-        text-align: center;
-        color: #b8963e;
-        font-size: 10pt;
-    }
-
-    .employment {
-        margin-top: 5mm;
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 8.5pt;
-        color: #777777;
-    }
-
-    .completion {
-        margin-top: 3mm;
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 9pt;
-        color: #666666;
-    }
-
-    .course {
-        width: 225mm;
-        margin: 4mm auto 0 auto;
-        font-size: 12pt;
-        line-height: 1.35;
-        font-weight: bold;
-        color: #1b2d4f;
-    }
-
-    .conducted {
-        margin-top: 3mm;
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 8pt;
-        color: #999999;
-    }
-
-    .info {
-        position: absolute;
-        top: 123mm;
-        left: 0;
-        width: 281mm;
-        height: 20mm;
-        border-collapse: collapse;
-        background: #f3ede0;
-        border-top: 0.3mm solid #b8963e;
-        border-bottom: 0.3mm solid #b8963e;
-    }
-
-    .info td {
-        width: 33.33%;
-        height: 20mm;
-        text-align: center;
-        vertical-align: middle;
-    }
-
-    .info-middle {
-        border-left: 0.3mm solid #b8963e;
-        border-right: 0.3mm solid #b8963e;
-    }
-
-    .info-label {
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 6.5pt;
-        font-weight: bold;
-        color: #b8963e;
-        letter-spacing: 1px;
-    }
-
-    .info-value {
-        margin-top: 1.5mm;
-        font-size: 10pt;
-        font-weight: bold;
-        color: #1b2d4f;
-    }
-
-    .bottom {
-        position: absolute;
-        top: 149mm;
-        left: 12mm;
-        width: 257mm;
-        text-align: center;
-    }
-
-    .evidence {
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 8pt;
-        color: #777777;
-    }
-
-    .signature-table {
-        width: 230mm;
-        margin: 18mm auto 0 auto;
-        border-collapse: collapse;
-    }
-
-    .signature-table td {
-        width: 50%;
-        text-align: center;
-        vertical-align: bottom;
-    }
-
-    .signature-line {
-        position: relative;
-        width: 75mm;
-        margin: 0 auto;
-        border-top: 0.4mm solid #1b2d4f;
-        padding-top: 2.5mm;
-    }
-
-    .signature-line .sig-img {
-        position: absolute;
-        bottom: calc(100% - 8mm);
-        left: 50%;
-        mix-blend-mode: multiply;
-        transform: translateX(-50%);
-        height: 24mm;
-        object-fit: contain;
-        pointer-events: none;
-    }
-
-    .signature-name {
-        font-size: 10pt;
-        font-weight: bold;
-    }
-
-    .signature-title {
-        margin-top: 1mm;
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 7.5pt;
-        color: #888888;
-    }
-
-    .qr-block {
-        position: absolute;
-        bottom: 10mm;
-        right: 8mm;
-        text-align: center;
-    }
-
-    .qr-block img {
-        width: 18mm;
-        height: 18mm;
-        display: block;
-    }
-
-    .qr-label {
-        font-family: Helvetica, Arial, sans-serif;
-        font-size: 4.5pt;
-        color: #aaaaaa;
-        margin-top: 1mm;
-        letter-spacing: 0.5px;
-    }
-
-    .licence {
-        position: absolute;
-        bottom: 3mm;
-        left: 10mm;
-        width: 240mm;
-        text-align: center;
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: 5.5pt;
-        line-height: 1.3;
-        color: #999999;
-    }
-
-    .watermark {
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%) rotate(-35deg);
-        opacity: 0.09;
-        pointer-events: none;
-        z-index: 1;
-    }
-
-    .watermark img {
-        width: 180mm;
-    }
+.licence { margin-top: 6mm; padding-top: 3mm; border-top: .3mm solid var(--hair); font-size: 6.9pt; line-height: 1.55; color: var(--slate); }
 </style>
 </head>
-
 <body>
-
-@if($logoB64)<div class="watermark"><img src="{{ $logoB64 }}"></div>@endif
-
-<div class="certificate">
-    <div class="inner">
-
-        <!-- HEADER -->
-        <div class="header">
-            <table class="header-table">
-                <tr>
-                    <td class="brand">
-
-                        @if($logoB64)
-                            <img
-                                src="{{ $logoB64 }}"
-                                style="height:9mm; vertical-align:middle; margin-right:3mm;"
-                            >
-                        @endif
-
-                        <span class="brand-main">
-                            BLUE ARROW
-                        </span>
-
-                        &nbsp;&nbsp;
-
-                        <span class="brand-sub">
-                            MANAGEMENT CONSULTANTS
-                        </span>
-
-                    </td>
-
-                    <td class="training-label">
-                        PROFESSIONAL TRAINING
-                    </td>
-                </tr>
-            </table>
-        </div>
-
-
-        <!-- MAIN CERTIFICATE AREA -->
-        <div class="main">
-
-            <div class="certificate-title">
-                CERTIFICATE
-            </div>
-
-            <div class="certificate-subtitle">
-                OF PROFESSIONAL TRAINING
-            </div>
-
-            <div class="certify-text">
-                This is to certify that
-            </div>
-
-            <div class="employee-name">
-                {{ strtoupper($training->employee_name) }}
-            </div>
-
-
-            <!-- GOLD DIVIDER -->
-            <table class="divider">
-                <tr>
-                    <td class="divider-line"></td>
-
-                    <td class="divider-symbol">
-                        &#9670;
-                    </td>
-
-                    <td class="divider-line"></td>
-                </tr>
-            </table>
-
-
-            <!-- EMPLOYEE DETAILS -->
-            <div class="employment">
-
-                @if($training->employee_role)
-                    {{ $training->employee_role }}
-                    &nbsp;&nbsp;|&nbsp;&nbsp;
-                @endif
-
-                {{ $training->client->company_name }}
-
-            </div>
-
-
-            <div class="completion">
-                has successfully completed the professional training programme
-            </div>
-
-
-            <div class="course">
-                {{ strtoupper($training->training_type) }}
-            </div>
-
-
-            <div class="conducted">
-                Conducted by Blue Arrow Management Consultants
-            </div>
-
-        </div>
-
-
-        <!-- INFORMATION BAR -->
-        <table class="info">
-            <tr>
-
-                <td>
-                    <div class="info-label">
-                        TRAINING DATE
-                    </div>
-
-                    <div class="info-value">
-                        {{ $training->training_date->format('d F Y') }}
-                    </div>
-                </td>
-
-
-                <td class="info-middle">
-
-                    <div class="info-label">
-                        CERTIFICATE NO.
-                    </div>
-
-                    <div class="info-value">
-                        BA-TRN-{{ str_pad($training->id, 5, '0', STR_PAD_LEFT) }}
-                    </div>
-
-                </td>
-
-
-                <td>
-
-                    <div class="info-label">
-                        VALID UNTIL
-                    </div>
-
-                    <div class="info-value">
-
-                        @if($training->expiry_date)
-
-                            {{ $training->expiry_date->format('d F Y') }}
-
-                        @else
-
-                            &mdash;
-
-                        @endif
-
-                    </div>
-
-                </td>
-
-            </tr>
-        </table>
-
-
-        <!-- LOWER SECTION -->
-        <div class="bottom">
-
-            <div class="evidence">
-                Issued as evidence of attendance and successful completion
-                of the above professional training programme.
-            </div>
-
-
-            <table class="signature-table">
-                <tr>
-
-                    <td>
-
-                        <div class="signature-line">
-
-                            @if($sigB64)
-                                <img src="{{ $sigB64 }}" class="sig-img">
-                            @endif
-
-                            <div class="signature-name">
-                                {{ $training->signatory_name ?: 'Authorised Signatory' }}
-                            </div>
-
-                            <div class="signature-title">
-                                {{ $training->signatory_title ?: 'Director' }}
-                            </div>
-
-                        </div>
-
-                    </td>
-
-
-                    <td>
-
-                        <div class="signature-line">
-
-                            @if($stampB64)
-                                <img src="{{ $stampB64 }}" class="sig-img">
-                            @endif
-
-                            <div class="signature-name">&nbsp;</div>
-
-                            <div class="signature-title">
-                                Stamp
-                            </div>
-
-                        </div>
-
-                    </td>
-
-                </tr>
-            </table>
-
-        </div>
-
-
-        <!-- QR VERIFICATION -->
-        <div class="qr-block">
-            <img src="{{ $qrB64 }}" alt="Verify">
-            <div class="qr-label">SCAN TO VERIFY</div>
-        </div>
-
-        <!-- LICENCE / AUTHORISATION -->
-        <div class="licence">
-
-            Blue Arrow Management Consultants is authorised to provide
-            Professional and Management Development Training under
-            Licence No. 3003-02 issued by Sharjah Research Technology
-            and Innovation Park (SRTIP).
-
-        </div>
-
+<div class="page">
+
+  <aside class="band">
+    <div>
+      @if($logoB64)<img class="logo" src="{{ $logoB64 }}" alt="">@endif
+      <div class="brand">Blue Arrow<small>Management Consultants</small></div>
     </div>
-</div>
 
+    <dl class="meta">
+      <dt>Certificate No.</dt><dd>{{ $certNo }}</dd>
+      <dt>Date issued</dt><dd>{{ $trainingDate }}</dd>
+    </dl>
+
+    <div class="verify">
+      <div class="qr"><img src="{{ $qrB64 }}" alt=""></div>
+      <p><strong>Verify</strong>Scan to confirm this certificate is genuine</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="eyebrow">Certificate of Completion</div>
+
+    <div class="certify">This is to certify that</div>
+    <div class="name {{ $nameClass }}">{{ $training->employee_name }}</div>
+    <div class="rule"></div>
+    <div class="role">@if($training->employee_role)<b>{{ $training->employee_role }}</b><i>|</i>@endif{{ $training->client->company_name }}</div>
+
+    <div class="done">has successfully completed the professional training programme</div>
+    <div class="course {{ $courseClass }}">{{ $training->training_type }}</div>
+
+    <dl class="facts {{ $training->expiry_date ? '' : 'two' }}">
+      <div><dt>Training date</dt><dd>{{ $trainingDate }}</dd></div>
+      @if($training->expiry_date)<div><dt>Valid until</dt><dd>{{ $training->expiry_date->format('d F Y') }}</dd></div>@endif
+      <div><dt>Delivered by</dt><dd>Blue Arrow Management Consultants</dd></div>
+    </dl>
+
+    <div class="sign">
+      <div class="sig">
+        @if($sigB64)<img src="{{ $sigB64 }}" alt="">@endif
+        <b>{{ $training->signatory_name ?: 'Authorised Signatory' }}</b>
+        <span>{{ $training->signatory_title ?: 'Director' }}</span>
+      </div>
+      @if($stampB64)<img class="stamp" src="{{ $stampB64 }}" alt="">@else<span></span>@endif
+    </div>
+
+    <p class="licence">Blue Arrow Management Consultants is authorised to provide Professional and Management Development Training under Licence No. 3003-02, issued by Sharjah Research Technology and Innovation Park (SRTIP). Issued as evidence of attendance and successful completion of the programme named above.</p>
+  </main>
+
+</div>
 </body>
 </html>
