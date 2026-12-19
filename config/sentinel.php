@@ -7,6 +7,8 @@ return [
     'api_key'  => env('SENTINEL_API_KEY'),
     // Admin service key (Sentinel user portal-admin@bluearrow.ae) for Tools → Sentinel
     'admin_key' => env('SENTINEL_ADMIN_KEY'),
+    // Copy each portal user to Sentinel as a login with the same email and password
+    'sync_logins' => (bool) env('SENTINEL_LOGIN_SYNC', false),
     // Monthly bill: price of one ID scan (OCR) read in Sentinel, before VAT
     'id_scan_price_aed' => (float) env('SENTINEL_ID_SCAN_PRICE_AED', 1),
     'vat_rate' => 0.05,
