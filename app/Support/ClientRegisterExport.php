@@ -13,7 +13,6 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class ClientRegisterExport
@@ -85,9 +84,16 @@ class ClientRegisterExport
         $row = 5;
         foreach ($clients as $i => $client) {
             $c = 1;
+            $lines = 1;
             foreach ($columns as [$width, $value]) {
-                $this->put($sheet, Coordinate::stringFromColumnIndex($c++) . $row, $value($client, $i));
+                $v = $value($client, $i);
+                $this->put($sheet, Coordinate::stringFromColumnIndex($c++) . $row, $v);
+                if (is_string($v)) {
+                    $lines = max($lines, array_sum(array_map(fn ($l) => max(1, (int) ceil(mb_strlen($l) / $width)), explode("\n", $v))));
+                }
             }
+            // Heights are set here so Excel does not have to measure every wrapped cell itself
+            $sheet->getRowDimension($row)->setRowHeight(min(150, $lines * 13.5 + 3));
             $row++;
         }
         if ($clients->isEmpty()) $this->text($sheet, 'A5', 'No clients of this type.');
@@ -106,9 +112,6 @@ class ClientRegisterExport
 
         $sheet->freezePane('C5');
         if ($clients->isNotEmpty()) $sheet->setAutoFilter("A4:{$last}{$end}");
-
-        $sheet->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)->setPaperSize(PageSetup::PAPERSIZE_A3)
-            ->setFitToWidth(0)->setFitToHeight(0)->setRowsToRepeatAtTopByStartAndEnd(4, 4);
     }
 
     /** heading => [column width, fn(client, index): value] */
