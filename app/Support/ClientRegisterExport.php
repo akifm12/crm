@@ -36,7 +36,7 @@ class ClientRegisterExport
     /** Columns left out of a company-services register; the portal still holds the data. */
     private const CSP_HIDDEN = [
         'Expected monthly volume', 'Expected monthly frequency', 'Countries involved', 'Last transaction', 'Website',
-        'Services required', 'Jurisdiction of company', 'Ultimate purpose of company', 'Source of funds', 'Operating address',
+        'Services required', 'Jurisdiction of company', 'Ultimate purpose of company', 'Source of funds', 'Operating address', 'Business activity',
     ];
 
     private array $sector;
