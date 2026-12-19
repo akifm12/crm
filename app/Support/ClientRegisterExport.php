@@ -64,7 +64,7 @@ class ClientRegisterExport
         ];
 
         $book = new Spreadsheet();
-        $book->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+        $book->getDefaultStyle()->getFont()->setName('Arial')->setSize(10);
         $book->removeSheetByIndex(0);
 
         foreach ($tabs as $title => [$rows, $individual]) {
@@ -104,7 +104,7 @@ class ClientRegisterExport
                 $this->put($sheet, $cell, $v);
                 $this->colour($sheet, $cell, $heading, $client);
                 if (is_string($v)) {
-                    $lines = max($lines, array_sum(array_map(fn ($l) => max(1, (int) ceil(mb_strlen($l) / $width)), explode("\n", $v))));
+                    $lines = max($lines, array_sum(array_map(fn ($l) => max(1, (int) ceil(mb_strlen($l) / ($width * 0.9))), explode("\n", $v))));
                 }
             }
             // Heights are set here so Excel does not have to measure every wrapped cell itself
@@ -115,9 +115,9 @@ class ClientRegisterExport
 
         $head = $sheet->getStyle("A4:{$last}4");
         $head->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
-        $head->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('10264A');
+        $head->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('000000');
         $head->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_CENTER);
-        $sheet->getRowDimension(4)->setRowHeight(30);
+        $sheet->getRowDimension(4)->setRowHeight(42);
 
         $end = max(5, $row - 1);
         $body = $sheet->getStyle("A5:{$last}{$end}");
