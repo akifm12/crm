@@ -145,7 +145,7 @@ class ScreeningController extends Controller
             return response()->json(['success' => false, 'error' => $result['error'] ?? 'Screening failed']);
         }
 
-        $summary = SentinelService::summarise($result['data']);
+        $summary = ScreeningSubjects::keepClearance($client, $subject['name'] ?? (string) $name, SentinelService::summarise($result['data']));
         return response()->json(['success' => true, 'summary' => $summary, 'name' => $name ?? $client->company_name]);
     }
 

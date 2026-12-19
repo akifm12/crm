@@ -389,7 +389,9 @@
                             {{ $log->screener?->name ?? '—' }}
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
-                            @if(($log->result['sentinel_status'] ?? null) === 'MARKED_FOR_EDD')
+                            @if($log->status === 'clear' && !empty($log->result['carried_from']))
+                            <span class="text-xs text-gray-500 mr-2">Cleared earlier ({{ $log->result['carried_from']['case_id'] }}), nothing new</span>
+                            @elseif(($log->result['sentinel_status'] ?? null) === 'MARKED_FOR_EDD')
                             <span class="text-xs text-amber-600 font-medium mr-2">Under review</span>
                             @endif
                             @if($log->bullion_client_id && empty($log->result['case_id']))
