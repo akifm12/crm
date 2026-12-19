@@ -23,11 +23,11 @@ class ClientWorkflow
                 'Source of funds evidence' => ['source_of_funds'],
             ];
         }
+        // No separate UBO register: the MOA (and a DED trade licence) already records the owners
         return [
             'Trade licence'             => ['trade_license', 'trade_licence'],
             'Memorandum of Association' => ['moa'],
             'Signatory passport'        => ['passport', 'signatory_passport', 'shareholder_passport', 'ubo_passport'],
-            'UBO register'              => ['ubo_register'],
         ];
     }
 

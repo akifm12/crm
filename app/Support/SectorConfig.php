@@ -226,7 +226,7 @@ class SectorConfig
                 ['type'=>'passport',           'label'=>'Passport (signatory)',         'has_expiry'=>true, 'mandatory'=>true],
                 ['type'=>'eid',                'label'=>'Emirates ID (signatory)',      'has_expiry'=>true],
                 ['type'=>'source_of_funds',    'label'=>'Source of funds evidence',    'has_expiry'=>false],
-                ['type'=>'ubo_register',       'label'=>'UBO register / declaration',  'has_expiry'=>false, 'mandatory'=>true],
+                ['type'=>'ubo_register',       'label'=>'UBO register / declaration',  'has_expiry'=>false, 'mandatory'=>false],
                 ['type'=>'other',              'label'=>'Other',                        'has_expiry'=>false],
             ],
             'individual_doc_types' => [
