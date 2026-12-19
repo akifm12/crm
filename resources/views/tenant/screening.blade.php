@@ -155,11 +155,13 @@
                 <div>
                     @php $flag = $result['flag_reason'] ?? 'sanctions'; @endphp
                     <p class="font-bold text-red-800">
-                        {{ $flag === 'adverse_media' ? 'Adverse media found' : 'Potential match found' }}
+                        {{ ['adverse_media' => 'Adverse media found', 'pep_family' => 'Possible PEP family member'][$flag] ?? 'Potential match found' }}
                     </p>
                     <p class="text-sm text-red-600">
                         @if($flag === 'adverse_media')
                             {{ $result['media_hits'] }} adverse media article(s) for "{{ $query }}" — no sanctions list match
+                        @elseif($flag === 'pep_family')
+                            "{{ $query }}" may be related to a politically exposed person
                         @elseif($flag === 'sanctions_and_media')
                             {{ $result['total_hits'] }} sanctions hit(s) and {{ $result['media_hits'] }} adverse media article(s) for "{{ $query }}"
                         @else

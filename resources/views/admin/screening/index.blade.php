@@ -122,7 +122,7 @@
                 </div>
                 <div>
                     <p class="font-bold text-red-800">Potential match found</p>
-                    <p class="text-sm text-red-600">{{ $result['total_hits'] }} hit(s) for "{{ $query }}" — review required</p>
+                    <p class="text-sm text-red-600">@if(($result['flag_reason'] ?? null) === 'pep_family')"{{ $query }}" may be related to a politically exposed person @else{{ $result['total_hits'] }} hit(s) for "{{ $query }}" @endif— review required</p>
                 </div>
                 @else
                 <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">

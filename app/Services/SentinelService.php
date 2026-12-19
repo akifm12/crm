@@ -128,7 +128,7 @@ class SentinelService
             'status'          => self::portalStatus($case['status'] ?? null),
             'total_hits'      => count($strongHits),
             'hits'            => array_slice($hits, 0, 10),
-            'flag_reason'     => self::flagReason(count($strongHits) > 0, $mediaHits > 0),
+            'flag_reason'     => self::flagReason(count($strongHits) > 0, $mediaHits > 0, collect($hits)->contains(fn ($h) => !empty($h['familyCheck']))),
             'media_hits'      => $mediaHits,
             'media_checked'   => (bool) ($case['media_checked'] ?? false),
             'pep_detected'    => (bool) ($media['pepDetected'] ?? false),
@@ -149,12 +149,13 @@ class SentinelService
         return $sentinelStatus === 'MARKED_AS_CLEAR' ? 'clear' : 'match';
     }
 
-    private static function flagReason(bool $sanctions, bool $media): ?string
+    private static function flagReason(bool $sanctions, bool $media, bool $pepFamily = false): ?string
     {
         return match (true) {
             $sanctions && $media => 'sanctions_and_media',
             $sanctions           => 'sanctions',
             $media               => 'adverse_media',
+            $pepFamily           => 'pep_family', // not the PEP, but possibly a relative
             default              => null,
         };
     }
