@@ -26,6 +26,13 @@ class ClientRegisterExport
         'trade_license' => ['trade_license', 'trade_licence'],
     ];
 
+    /** Fill and text colour for high / medium / low risk. */
+    private const RAG = [
+        'high'   => ['F8C9C9', '8B0000'],
+        'medium' => ['FFE2A8', '7A4B00'],
+        'low'    => ['CDEFD0', '14532D'],
+    ];
+
     private array $sector;
 
     public function __construct(private Tenant $tenant)
@@ -85,9 +92,11 @@ class ClientRegisterExport
         foreach ($clients as $i => $client) {
             $c = 1;
             $lines = 1;
-            foreach ($columns as [$width, $value]) {
+            foreach ($columns as $heading => [$width, $value]) {
                 $v = $value($client, $i);
-                $this->put($sheet, Coordinate::stringFromColumnIndex($c++) . $row, $v);
+                $cell = Coordinate::stringFromColumnIndex($c++) . $row;
+                $this->put($sheet, $cell, $v);
+                $this->colour($sheet, $cell, $heading, $client);
                 if (is_string($v)) {
                     $lines = max($lines, array_sum(array_map(fn ($l) => max(1, (int) ceil(mb_strlen($l) / $width)), explode("\n", $v))));
                 }
@@ -136,7 +145,7 @@ class ClientRegisterExport
             'Next review'       => [12, fn ($c) => $c->next_review_date],
             'Review overdue'    => [9,  fn ($c) => $c->next_review_date ? $yes($c->next_review_date->isPast()) : null],
             'PEP'               => [7,  fn ($c) => $yes($c->pep_status || $c->ubos->contains(fn ($u) => $u->pep_status))],
-            'PEP details'       => [24, fn ($c) => $c->pep_details],
+            'PEP details'       => [36, fn ($c) => $this->pepDetails($c)],
 
             'Screening result'    => [13, fn ($c) => match ($c->screening_status) { 'clear' => 'Clear', 'match' => 'Possible match', null, '' => 'Not screened', default => $name($c->screening_status) }],
             'Last screened'       => [12, fn ($c) => $c->screening_date],
@@ -233,6 +242,44 @@ class ClientRegisterExport
         ];
 
         return $start + $specific + $end;
+    }
+
+    private function colour(Worksheet $sheet, string $cell, string $heading, BullionClient $client): void
+    {
+        $level = match ($heading) {
+            'Risk rating', 'Risk score' => $client->risk_rating,
+            'CDD level' => ['enhanced' => 'high', 'standard' => 'medium', 'simplified' => 'low'][$client->cdd_type] ?? null,
+            default => null,
+        };
+        if (! isset(self::RAG[$level])) return;
+
+        [$fill, $font] = self::RAG[$level];
+        $style = $sheet->getStyle($cell);
+        $style->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($fill);
+        $style->getFont()->setBold(true)->getColor()->setRGB($font);
+    }
+
+    /** What is on record about political exposure, or a plain statement that nothing is. */
+    private function pepDetails(BullionClient $client): string
+    {
+        $lines = [];
+        if (filled($client->pep_details)) $lines[] = $client->pep_details;
+        elseif ($client->pep_status) $lines[] = 'Recorded as a PEP; no details entered';
+
+        $owners = $client->ubos->filter(fn ($u) => $u->pep_status)->pluck('full_name');
+        if ($owners->isNotEmpty()) $lines[] = 'PEP beneficial owner: ' . $owners->implode(', ');
+
+        $screened = collect($client->screening_result['all_results'] ?? [])
+            ->filter(fn ($r) => ($r['summary']['pep_detected'] ?? false) || ($r['summary']['flag_reason'] ?? null) === 'pep_family')
+            ->pluck('name')->unique();
+        if ($screened->isNotEmpty()) {
+            $lines[] = 'Screening indicated a possible PEP link for: ' . $screened->implode(', ')
+                . ($lines ? '' : ' (not recorded as a PEP)');
+        }
+
+        if ($lines) return implode("\n", $lines);
+
+        return $client->screening_date ? 'No PEP connection identified' : 'No PEP connection recorded (not yet screened)';
     }
 
     private function put(Worksheet $sheet, string $cell, mixed $value): void
