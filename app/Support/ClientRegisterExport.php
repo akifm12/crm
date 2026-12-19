@@ -33,6 +33,12 @@ class ClientRegisterExport
         'low'    => ['CDEFD0', '14532D'],
     ];
 
+    /** Columns left out of a company-services register; the portal still holds the data. */
+    private const CSP_HIDDEN = [
+        'Expected monthly volume', 'Expected monthly frequency', 'Countries involved', 'Last transaction', 'Website',
+        'Services required', 'Jurisdiction of company', 'Ultimate purpose of company', 'Source of funds',
+    ];
+
     private array $sector;
 
     public function __construct(private Tenant $tenant)
@@ -241,7 +247,11 @@ class ClientRegisterExport
             'Risk notes'        => [44, fn ($c) => $c->risk_notes],
         ];
 
-        return $start + $specific + $end;
+        $columns = $start + $specific + $end;
+
+        return ClientWorkflow::enabled($this->tenant)
+            ? array_diff_key($columns, array_flip(self::CSP_HIDDEN))
+            : $columns;
     }
 
     private function colour(Worksheet $sheet, string $cell, string $heading, BullionClient $client): void
