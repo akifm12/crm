@@ -262,97 +262,49 @@ class ScreeningController extends Controller
             ->with('screening_log_id', $matchLogId);
     }
 
-    // ── Hit review page ───────────────────────────────────────────────────────
-
-    // Hit review now happens in Sentinel by Blue Arrow compliance; decisions sync back via
-    // `sentinel:sync`. The tenant-side review pages are disabled (existing reviews are kept).
+    // ── MLRO review of a flagged screening ────────────────────────────────
+    // The decision is written to the Sentinel case itself (under the reviewer's own linked
+    // account), then synced back, so both apps show the same thing.
     public function showReview(string $slug, ScreeningLog $log)
     {
-        abort(404);
         $tenant = app('tenant');
-        abort_if($log->tenant_id !== $tenant->id, 404);
-        abort_if($log->status !== 'match', 404);
+        [$case, $subject, $record] = $this->reviewContext($tenant, $log);
 
-        return view('tenant.screening_review', compact('tenant', 'log'));
+        return view('tenant.screening_review', compact('tenant', 'log', 'case', 'subject', 'record'));
     }
 
     public function saveHitReview(Request $request, string $slug, ScreeningLog $log)
     {
-        abort(404);
         $tenant = app('tenant');
-        abort_if($log->tenant_id !== $tenant->id, 403);
+        [$case] = $this->reviewContext($tenant, $log);
 
-        $request->validate([
-            'hit_id'  => 'required',
-            'verdict' => 'required|in:false_positive,true_positive',
-            'notes'   => 'nullable|string|max:1000',
+        $data = $request->validate([
+            'decision'    => 'required|in:MARKED_AS_CLEAR,MARKED_FOR_EDD,MARKED_AS_FAIL',
+            'comments'    => 'required|string|max:2000',
+            'fail_reason' => 'nullable|in:sanctions,media,both',
         ]);
 
-        $reviews = collect($log->reviews ?? [])
-            ->reject(fn($r) => (string) $r['hit_id'] === (string) $request->hit_id)
-            ->values()
-            ->toArray();
-
-        $reviews[] = [
-            'hit_id'           => $request->hit_id,
-            'verdict'          => $request->verdict,
-            'notes'            => $request->input('notes', ''),
-            'reviewed_by'      => auth()->id(),
-            'reviewed_by_name' => auth()->user()->name,
-            'reviewed_at'      => now()->toIso8601String(),
-        ];
-
-        // Temporarily set reviews to check with new entry
-        $log->reviews = $reviews;
-        $fullyDone    = $log->isFullyReviewed();
-
-        $log->update([
-            'reviews'     => $reviews,
-            'reviewed_at' => $fullyDone ? now() : null,
-        ]);
-
-        if ($fullyDone && $log->bullion_client_id) {
-            $this->syncClientScreeningStatus($log->bullion_client_id);
+        $error = $this->sentinel->decide($case['id'], $tenant, auth()->user(), $data);
+        if ($error) {
+            return back()->withInput()->with('error', $error);
         }
+        $this->sentinel->syncTenant($tenant);
 
-        return response()->json([
-            'success'      => true,
-            'fully_done'   => $fullyDone,
-            'reviewed'     => count($reviews),
-            'total'        => count($log->hitsNeedingReview()),
-        ]);
+        return back()->with('success', 'Decision saved.');
     }
 
-    // ── Recompute a client's overall screening_status from all its screening
-    //    logs, so an MLRO clearing a false positive is reflected on the client's
-    //    profile badge, the clients list, and the compliance dashboard — not just
-    //    on the individual screening log report, which already used eddStatus().
-    private function syncClientScreeningStatus(int $clientId): void
+    /** @return array{0: array, 1: string, 2: mixed} the Sentinel case, person screened and their record */
+    private function reviewContext($tenant, ScreeningLog $log): array
     {
-        $client = BullionClient::find($clientId);
-        if (! $client || ! $client->screening_reference) {
-            return;
-        }
+        abort_if($log->tenant_id !== $tenant->id, 404);
+        $caseId = $log->result['case_id'] ?? null;
+        abort_unless($caseId, 404);
+        $case = $this->sentinel->caseFor($caseId, $tenant);
+        abort_unless($case, 404);
 
-        // Every subject (company + shareholders) screened in the client's current
-        // screening batch shares one reference. The client stays flagged 'match'
-        // if ANY of them is still an unreviewed match or a confirmed true positive.
-        $siblingLogs = ScreeningLog::where('tenant_id', $client->tenant_id)
-            ->where('bullion_client_id', $clientId)
-            ->where('reference', $client->screening_reference)
-            ->get();
+        $subject = (string) ($case['query_name'] ?? $log->result['subject_name'] ?? $log->query);
+        $record  = $log->client ? (ScreeningSubjects::find($log->client, $subject)['record'] ?? null) : null;
 
-        if ($siblingLogs->isEmpty()) {
-            return;
-        }
-
-        $stillFlagged = $siblingLogs->contains(function (ScreeningLog $log) {
-            if ($log->status !== 'match') {
-                return false;
-            }
-            return $log->eddStatus() !== 'edd_clear';
-        });
-
-        $client->update(['screening_status' => $stillFlagged ? 'match' : 'clear']);
+        return [$case, $subject, $record];
     }
 }

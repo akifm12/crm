@@ -45,6 +45,11 @@ class ScreeningLog extends Model
 
     public function eddStatus(): string
     {
+        // Decisions recorded on the Sentinel case
+        $sentinel = $this->result['sentinel_status'] ?? null;
+        if ($sentinel === 'MARKED_AS_FAIL') return 'confirmed_match';
+        if ($sentinel === 'MARKED_AS_CLEAR' && !empty($this->result['flag_reason'])) return 'edd_clear';
+
         if ($this->status !== 'match' || !$this->reviewed_at) return $this->status;
         $tp = collect($this->reviews ?? [])->where('verdict', 'true_positive')->count();
         return $tp > 0 ? 'confirmed_match' : 'edd_clear';

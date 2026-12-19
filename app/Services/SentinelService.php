@@ -186,6 +186,21 @@ class SentinelService
                        : ($owner === null ? $case : null);
     }
 
+    /** Record a review decision on a tenant's case. Returns an error message, or null when saved. */
+    public function decide(string $caseId, Tenant $tenant, \App\Models\User $user, array $data): ?string
+    {
+        $response = $this->http()->timeout(20)->patch('/cases/' . rawurlencode($caseId), [
+            'status'         => $data['decision'],
+            'reviewComments' => $data['comments'],
+            'failReason'     => $data['decision'] === 'MARKED_AS_FAIL' ? ($data['fail_reason'] ?? 'sanctions') : null,
+            'portalReviewer' => ['userId' => $user->id, 'email' => $user->email, 'tenantId' => $tenant->id],
+        ]);
+        if ($response->successful()) return null;
+
+        Log::warning('Sentinel review failed', ['case' => $caseId, 'status' => $response->status()]);
+        return $response->json('error') ?: 'The decision could not be saved. Please try again.';
+    }
+
     /** The compliance report (HTML) — the same document Sentinel shows. */
     public function reportHtml(string $caseId, string $viewer): ?string
     {
@@ -245,9 +260,19 @@ class SentinelService
         foreach ($clients as $clientId => $reference) {
             $client = \App\Models\BullionClient::find($clientId);
             if (!$client || $client->screening_reference !== $reference) continue;
-            $anyMatch = \App\Models\ScreeningLog::where('bullion_client_id', $clientId)
-                ->where('reference', $reference)->where('status', 'match')->exists();
-            $client->update(['screening_status' => $anyMatch ? 'match' : 'clear']);
+            $logs = \App\Models\ScreeningLog::where('bullion_client_id', $clientId)->where('reference', $reference)->get();
+            $anyMatch = $logs->contains(fn ($l) => $l->status === 'match');
+
+            // Keep the per-person results on the client profile in step
+            $byCase = $logs->filter(fn ($l) => isset($l->result['case_id']))->keyBy(fn ($l) => $l->result['case_id']);
+            $result = $client->screening_result;
+            foreach ($result['all_results'] ?? [] as $i => $r) {
+                $log = $byCase[$r['summary']['case_id'] ?? ''] ?? null;
+                if (!$log) continue;
+                $result['all_results'][$i]['summary']['status']          = $log->status;
+                $result['all_results'][$i]['summary']['sentinel_status'] = $log->result['sentinel_status'] ?? null;
+            }
+            $client->update(['screening_status' => $anyMatch ? 'match' : 'clear', 'screening_result' => $result]);
         }
         return $updated;
     }
