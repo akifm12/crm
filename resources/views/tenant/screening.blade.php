@@ -189,6 +189,7 @@
         </div>
 
         {{-- Hits list --}}
+        @include('partials.pep_links', ['links' => $result['pep_links'] ?? []])
         @if(!empty($result['hits']))
         <div class="bg-white rounded-xl border border-gray-200 mb-5">
             <div class="px-5 py-4 border-b border-gray-100">
@@ -213,6 +214,7 @@
                         @if(!empty($hit['matchScore']))
                         <span class="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">{{ $hit['matchScore'] }}% match</span>
                         @endif
+                        @if(!empty($hit['note']))<span class="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">{{ $hit['note'] }}</span>@endif
                         @if(!empty($hit['matchType']))
                         <span class="text-xs bg-purple-50 text-purple-600 px-2 py-0.5 rounded-full">{{ ucfirst($hit['matchType']) }}</span>
                         @endif

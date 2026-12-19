@@ -997,6 +997,7 @@
                                         <span x-text="hit.name"></span>
                                         <span class="text-red-400" x-text="hit.type ? '· '+hit.type : ''"></span>
                                         <span class="text-red-400" x-text="hit.matchScore ? '· '+hit.matchScore+'%' : ''"></span>
+                                        <span class="text-amber-700" x-text="hit.note || ''"></span>
                                     </div>
                                 </template>
                             </div>

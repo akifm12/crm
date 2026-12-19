@@ -1063,6 +1063,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                             {{ $coHits > 0 ? $coHits . ' hit(s)' : 'Clear' }}
                         </span>
                     </div>
+                    @include('partials.pep_links', ['links' => $client->screening_result['pep_links'] ?? []])
                     @if(!empty($client->screening_result['hits']))
                     <div class="divide-y divide-gray-100">
                         @foreach($client->screening_result['hits'] as $hit)
@@ -1073,6 +1074,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                                 @if(!empty($hit['riskLevel']))<span class="text-xs px-2 py-0.5 rounded-full {{ $hit['riskLevel']==='CRITICAL'?'bg-red-100 text-red-700':($hit['riskLevel']==='HIGH'?'bg-orange-100 text-orange-700':'bg-amber-100 text-amber-700') }}">{{ $hit['riskLevel'] }}</span>@endif
                                 @if(!empty($hit['list']['name']))<span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ $hit['list']['name'] }}</span>@endif
                                 @if(!empty($hit['matchScore']))<span class="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">{{ $hit['matchScore'] }}% match</span>@endif
+                                @if(!empty($hit['note']))<span class="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">{{ $hit['note'] }}</span>@endif
                             </div>
                             @if(!empty($hit['programs']) && is_array($hit['programs']))<p class="text-xs text-gray-500 mt-1">{{ implode(', ', $hit['programs']) }}</p>@endif
                         </div>
@@ -1110,6 +1112,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                                 @if(!empty($hit['riskLevel']))<span class="text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">{{ $hit['riskLevel'] }}</span>@endif
                                 @if(!empty($hit['list']['name']))<span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ $hit['list']['name'] }}</span>@endif
                                 @if(!empty($hit['matchScore']))<span class="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">{{ $hit['matchScore'] }}% match</span>@endif
+                                @if(!empty($hit['note']))<span class="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">{{ $hit['note'] }}</span>@endif
                             </div>
                             @if(!empty($hit['reason']))<p class="text-xs text-gray-500 mt-1">{{ $hit['reason'] }}</p>@endif
                         </div>

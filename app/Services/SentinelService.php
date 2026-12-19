@@ -132,6 +132,7 @@ class SentinelService
             'media_hits'      => $mediaHits,
             'media_checked'   => (bool) ($case['media_checked'] ?? false),
             'pep_detected'    => (bool) ($media['pepDetected'] ?? false),
+            'pep_links'       => $case['pep_links'] ?? [], // PEPs sharing the subject's rare surname and country
             'media_keys'      => array_values(array_filter(array_map(
                 fn ($m) => mb_strtolower(trim((string) ($m['title'] ?? ''))), $media['results'] ?? []))),
             'flag_threshold'  => $threshold,

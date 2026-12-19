@@ -47,6 +47,7 @@
         <div class="py-2 border-t border-gray-100 first:border-0">
             <p class="text-sm font-medium text-gray-900">{{ $hit['name'] ?? '—' }}
                 <span class="text-xs text-gray-500">{{ $hit['matchScore'] ?? '' }}% · {{ is_array($hit['list'] ?? null) ? ($hit['list']['name'] ?? '') : ($hit['list'] ?? '') }}</span></p>
+                @if(!empty($hit['note']))<p class="text-xs text-amber-700 mt-1">{{ $hit['note'] }}</p>@endif
             <p class="text-xs text-gray-500">{{ $hit['reason'] ?? '' }}</p>
         </div>
         @empty
@@ -54,6 +55,7 @@
         @endforelse
     </div>
 
+    @include('partials.pep_links', ['links' => $case['pep_links'] ?? []])
     <div class="bg-white rounded-xl border border-gray-200 p-5 mb-4">
         <h2 class="text-sm font-semibold text-gray-700 mb-3">News results</h2>
         @forelse(array_merge($articles, $pep) as $a)

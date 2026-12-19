@@ -110,6 +110,7 @@
                 </span>
             </div>
 
+            @include('partials.pep_links', ['links' => $screenResult['pep_links'] ?? []])
             @if(!empty($screenResult['hits']))
             <div class="divide-y divide-gray-100">
                 @foreach($screenResult['hits'] as $hit)
@@ -133,6 +134,7 @@
                         @if(!empty($hit['matchScore']))
                         <span class="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">{{ $hit['matchScore'] }}% match</span>
                         @endif
+                        @if(!empty($hit['note']))<span class="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">{{ $hit['note'] }}</span>@endif
                     </div>
                     @if(!empty($hit['programs']) && is_array($hit['programs']))
                     <p class="text-xs text-gray-500 mt-1">{{ implode(', ', $hit['programs']) }}</p>
