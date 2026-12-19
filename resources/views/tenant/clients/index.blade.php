@@ -136,6 +136,13 @@ $currentType = request('type', '');
             </div>
         </div>
 
+        <a href="{{ route('tenant.clients.export', $tenant->slug) }}"
+           title="All clients as an Excel workbook: Corporate, Individual and Foreign tabs"
+           class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3M5 20h14a2 2 0 002-2V8.414a1 1 0 00-.293-.707l-4.414-4.414A1 1 0 0015.586 3H5a2 2 0 00-2 2v13a2 2 0 002 2z"/></svg>
+            Export to Excel
+        </a>
+
         <a href="{{ route('tenant.clients.create', $tenant->slug) }}{{ $currentType ? '?type='.$currentType : '' }}"
            class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

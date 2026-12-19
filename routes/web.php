@@ -321,6 +321,7 @@ Route::prefix('{slug}')
     ->group(function () {
         Route::get('/',             [TenantDashboard::class, 'index'])->name('dashboard');
         Route::get('/clients',      [ClientController::class, 'index'])->name('clients.index');
+        Route::get('/clients/export', [ClientController::class, 'export'])->name('clients.export');
         Route::get('/transactions', [\App\Http\Controllers\Tenant\TransactionController::class, 'index'])->name('transactions.index');
         Route::post('/clients/{client}/transactions',  [ClientController::class, 'addTransaction'])->name('clients.transactions.store');
         Route::delete('/clients/{client}/transactions/{transaction}', [ClientController::class, 'deleteTransaction'])->name('clients.transactions.delete');

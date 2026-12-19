@@ -19,6 +19,23 @@ class ClientController extends Controller
         return \App\Models\Country::orderBy('country_name')->pluck('country_name', 'country_code')->toArray();
     }
 
+    /** The whole client register as an Excel workbook (Corporate, Individual and Foreign tabs). */
+    public function export()
+    {
+        $tenant = app('tenant');
+        set_time_limit(180);
+        ini_set('memory_limit', '512M');
+
+        $book = (new \App\Support\ClientRegisterExport($tenant))->build();
+        $file = 'CLIENT-REGISTER-' . \Illuminate\Support\Str::upper($tenant->slug) . '-' . now()->format('Ymd') . '.xlsx';
+
+        return response()->streamDownload(
+            fn () => (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save('php://output'),
+            $file,
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+        );
+    }
+
     public function index(Request $request)
     {
         $tenant = app('tenant');
