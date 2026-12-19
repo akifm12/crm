@@ -945,16 +945,9 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                     <p class="text-xs text-gray-400 mb-3">{{ $client->displayName() }}</p>
 
                     @php
-                        $shareholders = $client->shareholders ?? collect();
-                        $subjectList = [];
-                        if($isCorporate) {
-                            $subjectList[] = ['type'=>'entity','name'=>$client->company_name,'role'=>'Company'];
-                            foreach($shareholders as $sh) {
-                                $subjectList[] = ['type'=>'individual','name'=>$sh->name,'role'=>$sh->is_ubo ? 'Shareholder / UBO' : 'Shareholder'];
-                            }
-                        } else {
-                            $subjectList[] = ['type'=>'individual','name'=>$client->full_name,'role'=>'Individual'];
-                        }
+                        $subjectList = array_map(
+                            fn ($s) => ['type' => $s['kind'], 'name' => $s['name'], 'role' => $s['role']],
+                            \App\Support\ScreeningSubjects::for($client));
                     @endphp
 
                     <div x-data="screeningProgress({

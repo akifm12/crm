@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\BullionClient;
 use App\Models\ScreeningLog;
 use App\Services\SentinelService;
+use App\Support\ScreeningSubjects;
 use Illuminate\Console\Command;
 
 class RunMonitoringScreenings extends Command
@@ -14,7 +15,7 @@ class RunMonitoringScreenings extends Command
 
     public function handle(SentinelService $sentinel): int
     {
-        $query = BullionClient::with(['shareholders', 'tenant'])
+        $query = BullionClient::with(['shareholders', 'signatories', 'ubos', 'tenant'])
             ->where('monitoring_enabled', true)
             ->where('monitoring_next_due_at', '<=', now());
 
@@ -42,47 +43,14 @@ class RunMonitoringScreenings extends Command
     private function screenClient(BullionClient $client, SentinelService $sentinel): void
     {
         $sentinel->actingFor($client->tenant, 'Ongoing monitoring', 'monitoring');
-        $isCorporate = $client->client_type !== 'individual';
-        $allResults  = [];
-
-        // Screen main subject
-        if ($isCorporate) {
-            $res = $sentinel->screenEntity([
-                'query'            => (string) $client->company_name,
-                'country'          => (string) ($client->country_of_incorporation ?? 'UAE'),
-                'country_of_issue' => (string) ($client->country_of_incorporation ?? 'UAE'),
-                'license_number'   => (string) ($client->trade_license_no ?? ''),
-                'date_of_issue'    => $client->trade_license_issue?->format('Y-m-d') ?? '',
-            ]);
-        } else {
-            $res = $sentinel->screenIndividual([
-                'query'       => (string) $client->full_name,
-                'country'     => (string) ($client->nationality ?? 'UAE'),
-                'nationality' => (string) ($client->nationality ?? ''),
-                'dob'         => $client->dob?->format('Y-m-d') ?? '',
-            ]);
-        }
-
-        if (!$res['success']) {
-            $this->warn("  [{$client->id}] {$client->displayName()} — screening failed: " . ($res['error'] ?? 'unknown'));
+        $run = ScreeningSubjects::screenAll($sentinel, $client);
+        if (!$run['success']) {
+            // Nothing is saved; the client stays due and is retried on the next run
+            $this->warn("  [{$client->id}] {$client->displayName()} — screening failed: {$run['error']}");
             return;
         }
-
-        $mainSummary  = SentinelService::summarise($res['data']);
-        $allResults[] = ['name' => $isCorporate ? $client->company_name : $client->full_name,
-                         'role' => $isCorporate ? 'Company' : 'Individual', 'summary' => $mainSummary];
-
-        // Screen shareholders
-        if ($isCorporate) {
-            foreach ($client->shareholders as $sh) {
-                if (empty($sh->name)) continue;
-                $shRes = $sentinel->screenShareholder($sh);
-                if ($shRes['success']) {
-                    $shSummary    = SentinelService::summarise($shRes['data']);
-                    $allResults[] = ['name' => $sh->name, 'role' => 'Shareholder', 'summary' => $shSummary];
-                }
-            }
-        }
+        $allResults  = $run['results'];
+        $mainSummary = $allResults[0]['summary'];
 
         $hasMatch     = collect($allResults)->contains(fn($r) => $r['summary']['status'] === 'match');
         $totalHits    = collect($allResults)->sum(fn($r) => $r['summary']['total_hits'] ?? 0);
@@ -95,6 +63,7 @@ class RunMonitoringScreenings extends Command
             'screening_date'      => now(),
             'screening_reference' => $reference,
             'screening_result'    => array_merge($mainSummary, [
+                'shareholders'   => array_slice($allResults, 1),
                 'all_results'    => $allResults,
                 'screened_count' => count($allResults),
             ]),
@@ -108,8 +77,8 @@ class RunMonitoringScreenings extends Command
                 'tenant_id'         => $client->tenant_id,
                 'bullion_client_id' => $client->id,
                 'screened_by'       => null,
-                'query'             => $client->displayName(),
-                'entity_type'       => ($r['role'] === 'Company') ? 'entity' : 'individual',
+                'query'             => $r['name'],
+                'entity_type'       => $r['kind'],
                 'status'            => $r['summary']['status'] ?? 'clear',
                 'total_hits'        => $r['summary']['total_hits'] ?? 0,
                 'source'            => 'monitoring',

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BullionClient;
 use App\Models\ScreeningLog;
 use App\Services\SentinelService;
+use App\Support\ScreeningSubjects;
 use Illuminate\Http\Request;
 
 class ScreeningController extends Controller
@@ -135,20 +136,10 @@ class ScreeningController extends Controller
         $type = $request->input('type', 'entity'); // entity | individual
         $name = $request->input('name');
 
-        if ($type === 'entity') {
-            $result = $this->sentinel->screenEntity([
-                'query'            => (string) $client->company_name,
-                'country'          => (string) ($client->country_of_incorporation ?? 'UAE'),
-                'country_of_issue' => (string) ($client->country_of_incorporation ?? 'UAE'),
-                'license_number'   => (string) ($client->trade_license_no ?? ''),
-                'date_of_issue'    => $client->trade_license_issue?->format('Y-m-d') ?? '',
-            ]);
-        } else {
-            $sh = $client->shareholders()->where('name', $name)->first();
-            $result = $sh
-                ? $this->sentinel->screenShareholder($sh)
-                : $this->sentinel->screenIndividual(['query' => (string) $name, 'country' => 'UAE']);
-        }
+        $subject = $type === 'entity' ? ScreeningSubjects::for($client)[0] : ScreeningSubjects::find($client, $name);
+        $result  = $subject
+            ? ScreeningSubjects::screen($this->sentinel, $subject)
+            : $this->sentinel->screenIndividual(['query' => (string) $name, 'country' => 'UAE']);
 
         if (!$result['success']) {
             return response()->json(['success' => false, 'error' => $result['error'] ?? 'Screening failed']);
@@ -216,60 +207,14 @@ class ScreeningController extends Controller
         $tenant = app('tenant');
         abort_if($client->tenant_id !== $tenant->id, 404);
 
-        $client      = BullionClient::with('shareholders')->find($client->id);
-        $isCorporate = $client->client_type !== 'individual';
-        $allResults  = [];
-
-        if ($isCorporate) {
-            $result = $this->sentinel->screenEntity([
-                'query'            => (string) $client->company_name,
-                'country'          => (string) ($client->country_of_incorporation ?? 'UAE'),
-                'country_of_issue' => (string) ($client->country_of_incorporation ?? 'UAE'),
-                'license_number'   => (string) ($client->trade_license_no ?? ''),
-                'date_of_issue'    => $client->trade_license_issue?->format('Y-m-d') ?? '',
-            ]);
-        } else {
-            $result = $this->sentinel->screenIndividual([
-                'query'       => (string) $client->full_name,
-                'country'     => (string) ($client->nationality ?? 'UAE'),
-                'nationality' => (string) ($client->nationality ?? ''),
-                'dob'         => $client->dob?->format('Y-m-d') ?? '',
-            ]);
+        $run = ScreeningSubjects::screenAll($this->sentinel, $client);
+        if (!$run['success']) {
+            return back()->with('error', 'Screening failed: ' . $run['error']);
         }
 
-        if (!$result['success']) {
-            return back()->with('error', 'Screening failed: ' . ($result['error'] ?? 'Unknown error'));
-        }
-
-        $mainSummary = SentinelService::summarise($result['data']);
-        $allResults[] = [
-            'name'    => $isCorporate ? $client->company_name : $client->full_name,
-            'role'    => $isCorporate ? 'Company' : 'Individual',
-            'summary' => $mainSummary,
-        ];
-
-        $shareholderResults = [];
-        if ($isCorporate && $client->shareholders->count()) {
-            foreach ($client->shareholders as $sh) {
-                if (empty($sh->name)) continue;
-
-                $shResult = $this->sentinel->screenShareholder($sh);
-
-                if ($shResult['success']) {
-                    $shSummary = SentinelService::summarise($shResult['data']);
-                    $shareholderResults[] = [
-                        'name'    => $sh->name,
-                        'role'    => $sh->is_ubo ? 'Shareholder / UBO' : 'Shareholder',
-                        'summary' => $shSummary,
-                    ];
-                    $allResults[] = [
-                        'name'    => $sh->name,
-                        'role'    => $sh->is_ubo ? 'Shareholder / UBO' : 'Shareholder',
-                        'summary' => $shSummary,
-                    ];
-                }
-            }
-        }
+        $allResults         = $run['results'];
+        $mainSummary        = $allResults[0]['summary'];
+        $shareholderResults = array_slice($allResults, 1);
 
         $hasMatch      = collect($allResults)->contains(fn($r) => $r['summary']['status'] === 'match');
         $overallStatus = $hasMatch ? 'match' : 'clear';
@@ -307,7 +252,7 @@ class ScreeningController extends Controller
 
         $msg = $hasMatch
             ? "⚠️ Screening complete — {$totalHits} potential match(es) found across " . count($allResults) . " subject(s). Review required."
-            : '✓ Screening complete — No matches found for company or shareholders.';
+            : '✓ Screening complete — No matches found.';
 
         // Flash the first match log ID so the view can show a Review button
         $matchLogId = collect($allLogs ?? [])->first(fn($l) => $l->status === 'match')?->id;

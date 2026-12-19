@@ -6,6 +6,7 @@ use App\Models\BullionClient;
 use App\Models\ScreeningLog;
 use App\Models\Tenant;
 use App\Services\SentinelService;
+use App\Support\ScreeningSubjects;
 use Illuminate\Console\Command;
 
 class BatchScreenTenant extends Command
@@ -85,63 +86,18 @@ class BatchScreenTenant extends Command
                 continue;
             }
 
-            // ── Screen main subject ──────────────────────────────────────
-            if ($isCorporate) {
-                $result = $this->sentinel->screenEntity([
-                    'query'            => (string) $client->company_name,
-                    'country'          => (string) ($client->country_of_incorporation ?? 'UAE'),
-                    'country_of_issue' => (string) ($client->country_of_incorporation ?? 'UAE'),
-                    'license_number'   => (string) ($client->trade_license_no ?? ''),
-                    'date_of_issue'    => $client->trade_license_issue?->format('Y-m-d') ?? '',
-                ]);
-            } else {
-                $result = $this->sentinel->screenIndividual([
-                    'query'       => (string) $client->full_name,
-                    'country'     => (string) ($client->nationality ?? 'UAE'),
-                    'nationality' => (string) ($client->nationality ?? ''),
-                    'dob'         => $client->dob?->format('Y-m-d') ?? '',
-                ]);
-            }
-
-            if (!$result['success']) {
+            $run = ScreeningSubjects::screenAll($this->sentinel, $client);
+            if (!$run['success']) {
                 $this->newLine();
-                $this->warn("  FAILED: {$client->displayName()} — " . ($result['error'] ?? 'unknown error'));
+                $this->warn("  FAILED: {$client->displayName()} — {$run['error']}");
                 $fail++;
                 if ($sleep > 0) sleep($sleep);
                 $bar->advance();
                 continue;
             }
-
-            $mainSummary = SentinelService::summarise($result['data']);
-            $allResults[] = [
-                'name'    => $isCorporate ? $client->company_name : $client->full_name,
-                'role'    => $isCorporate ? 'Company' : 'Individual',
-                'summary' => $mainSummary,
-            ];
-
-            // ── Screen shareholders ──────────────────────────────────────
-            $shareholderResults = [];
-            if ($isCorporate && $client->shareholders->count()) {
-                foreach ($client->shareholders as $sh) {
-                    if (empty($sh->name)) continue;
-
-                    $shResult = $this->sentinel->screenShareholder($sh);
-
-                    if ($shResult['success']) {
-                        $shSummary = SentinelService::summarise($shResult['data']);
-                        $shareholderResults[] = [
-                            'name'    => $sh->name,
-                            'role'    => $sh->is_ubo ? 'Shareholder / UBO' : 'Shareholder',
-                            'summary' => $shSummary,
-                        ];
-                        $allResults[] = [
-                            'name'    => $sh->name,
-                            'role'    => $sh->is_ubo ? 'Shareholder / UBO' : 'Shareholder',
-                            'summary' => $shSummary,
-                        ];
-                    }
-                }
-            }
+            $allResults         = $run['results'];
+            $mainSummary        = $allResults[0]['summary'];
+            $shareholderResults = array_slice($allResults, 1);
 
             // ── Determine overall status ─────────────────────────────────
             $hasMatch      = collect($allResults)->contains(fn($r) => $r['summary']['status'] === 'match');
