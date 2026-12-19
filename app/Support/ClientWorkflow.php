@@ -44,11 +44,11 @@ class ClientWorkflow
             ? filled($client->full_name) && (filled($client->passport_number) || filled($client->eid_number) || $client->kyc_source === 'third_party')
             : filled($client->company_name) && ($client->shareholders->isNotEmpty() || $client->signatories->isNotEmpty());
 
-        // A company that owns the client is not a beneficial owner: a person behind it must be recorded
+        // A company needs at least one person recorded as an owner: an individual shareholder
+        // or a UBO. A company that owns it, or a signatory, does not count.
         $needsOwners = ! $individual
-            && $client->shareholders->contains('shareholder_type', 'corporate')
-            && $client->shareholders->every(fn ($s) => $s->shareholder_type === 'corporate')
-            && $client->ubos->isEmpty();
+            && $client->ubos->isEmpty()
+            && $client->shareholders->every(fn ($s) => $s->shareholder_type === 'corporate');
 
         // 2. Documents: present, and not expired
         $missing = [];
@@ -65,7 +65,7 @@ class ClientWorkflow
             ['key' => 'details', 'label' => $hasDetails && $needsOwners ? 'Beneficial owners' : 'Client details',
              'done' => $hasDetails && ! $needsOwners,
              'detail' => $individual ? 'Add name and ID number'
-                 : ($hasDetails ? 'A shareholder is a company: record the individuals who own it' : 'Add shareholders or signatories'),
+                 : ($hasDetails ? 'Record the individuals who own this company' : 'Add shareholders or signatories'),
              'action' => $hasDetails && $needsOwners ? 'Add beneficial owners' : 'Complete details',
              'url' => route('tenant.clients.edit', [$tenant->slug, $client->id])],
             ['key' => 'documents', 'label' => 'Documents', 'done' => $missing === [],
