@@ -8,7 +8,7 @@
     $decided   = !empty($case['reviewed_at']);
     $threshold = $log->result['flag_threshold'] ?? 95;
     $hits      = array_values(array_filter($log->result['raw']['results'] ?? $log->result['hits'] ?? [],
-                     fn ($h) => ($h['matchScore'] ?? 0) > $threshold));
+                     fn ($h) => ($h['matchScore'] ?? 0) > $threshold || !empty($h['familyCheck'])));
     $articles  = array_slice($case['media_results']['results'] ?? [], 0, 10);
     $pep       = array_slice($case['media_results']['pepResults'] ?? [], 0, 5);
     $label     = ['MARKED_AS_CLEAR' => 'Cleared', 'MARKED_AS_FAIL' => 'Confirmed match', 'MARKED_FOR_EDD' => 'Under review'][$status] ?? $status;
@@ -51,7 +51,7 @@
             <p class="text-xs text-gray-500">{{ $hit['reason'] ?? '' }}</p>
         </div>
         @empty
-        <p class="text-xs text-gray-400">No list entry above the flag threshold.</p>
+        <p class="text-xs text-gray-400">No flagged list entry.</p>
         @endforelse
     </div>
 

@@ -152,9 +152,10 @@ class ScreeningSubjects
         $threshold = $summary['flag_threshold'] ?? 95;
         $keys = [];
         foreach ($summary['raw']['results'] ?? $summary['hits'] ?? [] as $hit) {
-            if (($hit['matchScore'] ?? 0) <= $threshold) continue;
+            $family = !empty($hit['familyCheck']);   // a new question, even for an entry cleared before
+            if (!$family && ($hit['matchScore'] ?? 0) <= $threshold) continue;
             $list = $hit['list'] ?? '';
-            $keys[] = self::key(is_array($list) ? ($list['name'] ?? '') : $list) . '|' . self::key($hit['name'] ?? '');
+            $keys[] = self::key(is_array($list) ? ($list['name'] ?? '') : $list) . '|' . self::key($hit['name'] ?? '') . ($family ? '|family' : '');
         }
         return $keys;
     }
