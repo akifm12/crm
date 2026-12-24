@@ -330,7 +330,10 @@
             <p style="font-size:12px;color:#9ca3af;margin-top:1px">@yield('page-subtitle')</p>
             @endif
         </div>
-        <span style="font-size:12px;color:#9ca3af">{{ now()->format('l, d M Y') }}</span>
+        <div style="display:flex;align-items:center;gap:16px;flex-shrink:0">
+            <span style="font-size:12px;color:#9ca3af">{{ now()->format('l, d M Y') }}</span>
+            <img src="{{ asset('brand/portal-logo.png') }}" alt="Blue Arrow KYC &amp; Compliance Portal" style="height:40px;width:auto">
+        </div>
     </header>
 
     {{-- Page content --}}
