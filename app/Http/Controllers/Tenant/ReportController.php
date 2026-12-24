@@ -420,7 +420,7 @@ class ReportController extends Controller
             $reports  = [];
             foreach ($caseIds as $caseId) {
                 abort_unless($sentinel->caseFor($caseId, $tenant), 404);
-                $html = $sentinel->reportHtml($caseId, auth()->user()->name);
+                $html = $sentinel->reportHtml($caseId, 'Blue Arrow Sentinel');
                 abort_unless($html, 503, 'The screening report is temporarily unavailable. Please try again.');
                 $reports[] = $html;
             }
@@ -452,7 +452,7 @@ class ReportController extends Controller
         if ($caseId = $log->result['case_id'] ?? null) {
             $sentinel = app(\App\Services\SentinelService::class);
             abort_unless($sentinel->caseFor($caseId, $tenant), 404);
-            $html = $sentinel->reportHtml($caseId, auth()->user()->name);
+            $html = $sentinel->reportHtml($caseId, 'Blue Arrow Sentinel');
             abort_unless($html, 503, 'The screening report is temporarily unavailable.');
             return response($html)->header('Content-Type', 'text/html; charset=UTF-8');
         }
