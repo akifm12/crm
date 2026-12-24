@@ -32,11 +32,13 @@
     {{-- Logo --}}
     <div style="padding:16px;border-bottom:1px solid rgba(255,255,255,0.1);flex-shrink:0">
         @if($tenant->logo_url ?? false)
-            <img src="{{ Storage::url($tenant->logo_url) }}" alt="{{ $tenant->name }}" style="height:32px;object-fit:contain">
-        @else
-            <p style="font-weight:700;font-size:14px;color:#fff;line-height:1.2">{{ $tenant->name }}</p>
+            {{-- white panel so dark logos stay visible on the navy sidebar --}}
+            <div style="background:#fff;border-radius:10px;padding:10px;display:flex;justify-content:center;margin-bottom:10px">
+                <img src="{{ Storage::url($tenant->logo_url) }}" alt="{{ $tenant->name }}" style="max-height:96px;max-width:100%;object-fit:contain">
+            </div>
         @endif
-        <p style="font-size:11px;color:#93c5fd;margin-top:2px">Compliance Portal</p>
+        <p style="font-weight:700;font-size:14px;color:#fff;line-height:1.3;text-align:center;overflow-wrap:anywhere">{{ $tenant->name }}</p>
+        <p style="font-size:11px;color:#93c5fd;margin-top:2px;text-align:center">Compliance Portal</p>
     </div>
 
     {{-- Nav --}}
