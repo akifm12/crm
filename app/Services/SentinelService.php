@@ -91,6 +91,20 @@ class SentinelService
         ]);
     }
 
+    /** The portal's screening form: every field the Sentinel app's own form sends. */
+    public function screenAdhoc(array $p): array
+    {
+        return $this->screen([
+            'query'      => (string) trim($p['query']),
+            'entityType' => $p['type'],
+            'country'    => (string) ($p['country'] ?? ''),
+            'dob'        => (string) ($p['dob'] ?? ''),
+            'idNumber'   => (string) ($p['id_number'] ?? ''),
+            'idExpiry'   => (string) ($p['id_expiry'] ?? ''),
+            'threshold'  => (int) ($p['threshold'] ?? 65),
+        ]);
+    }
+
     /** A shareholder is screened as a company or as a person, according to its record. */
     public function screenShareholder(\App\Models\ClientShareholder $sh): array
     {

@@ -49,30 +49,43 @@ class ScreeningController extends Controller
 
     public function run(Request $request)
     {
-        $request->validate(['search_query' => 'required|string|min:2']);
+        $request->validate([
+            'entity_type'  => 'required|in:individual,entity,vessel,crypto',
+            'search_query' => 'nullable|required_unless:entity_type,vessel|string|min:2',
+            'country'      => 'nullable|required_if:entity_type,individual,entity|string',
+            'dob'          => 'nullable|date',
+            'id_number'    => 'nullable|string|max:100',
+            'id_expiry'    => 'nullable|date_format:Y-m-d',
+            'threshold'    => 'nullable|integer|between:40,95',
+        ]);
 
         $tenant  = app('tenant');
-        $type    = $request->input('entity_type', 'entity');
-        $query   = $request->input('search_query');
-        $country = $request->input('country', 'UAE');
+        $type    = $request->input('entity_type');
+        $number  = trim((string) $request->input('id_number'));
+        $query   = trim((string) $request->input('search_query'));
+        $hasDoc  = in_array($type, ['individual', 'entity']) && $number !== '';
 
-        if ($type === 'individual') {
-            $result = $this->sentinel->screenIndividual([
-                'query'       => $query,
-                'country'     => $country,
-                'dob'         => $request->input('dob'),
-                'nationality' => $request->input('nationality'),
-                'id_number'   => $request->input('id_number'),
-            ]);
-        } else {
-            $result = $this->sentinel->screenEntity([
-                'query'            => $query,
-                'country'          => $country,
-                'country_of_issue' => $country,
-                'license_number'   => $request->input('license_number'),
-                'date_of_issue'    => $request->input('date_of_issue'),
-            ]);
+        // A ship can be screened by its IMO number alone
+        if ($type === 'vessel' && $query === '' && $number !== '') {
+            $query = 'IMO ' . preg_replace('/^IMO\s*/i', '', $number);
         }
+        if ($query === '') {
+            return back()->with('error', "Enter the ship's name or IMO number.")->withInput();
+        }
+        if ($hasDoc && ! $request->filled('id_expiry')) {
+            $doc = $type === 'entity' ? 'trade licence' : 'ID';
+            return back()->with('error', "Enter the {$doc} expiry date.")->withInput();
+        }
+
+        $result = $this->sentinel->screenAdhoc([
+            'query'     => $query,
+            'type'      => $type,
+            'country'   => $type === 'crypto' ? '' : $request->input('country'),
+            'dob'       => in_array($type, ['individual', 'entity']) ? $request->input('dob') : '',
+            'id_number' => $type === 'crypto' ? '' : $number,
+            'id_expiry' => $hasDoc ? $request->input('id_expiry') : '',
+            'threshold' => $request->input('threshold', 65),
+        ]);
 
         if (!$result['success']) {
             return redirect()->route('tenant.screening', $tenant->slug)
@@ -83,9 +96,17 @@ class ScreeningController extends Controller
         $summary   = SentinelService::summarise($result['data']);
         $reference = 'SCR-' . strtoupper(substr(md5($query . now()), 0, 8));
 
+        // Kept with the record; residence and industry do not change the matching
+        $summary['recorded'] = array_filter([
+            'id_number' => $hasDoc ? $number : null,
+            'id_expiry' => $hasDoc ? $request->input('id_expiry') : null,
+            'residence' => $type === 'individual' ? $request->input('residence') : null,
+            'industry'  => $type === 'entity' ? $request->input('industry') : null,
+        ]);
+
         // If linked to a client, save the result to their profile
         $client = null;
-        if ($request->filled('client_id')) {
+        if ($request->filled('client_id') && in_array($type, ['individual', 'entity'])) {
             $client = BullionClient::where('tenant_id', $tenant->id)->find($request->client_id);
             if ($client) {
                 $client->update([

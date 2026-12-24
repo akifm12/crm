@@ -129,7 +129,10 @@ $reviewedOn   = $log->reviewed_at?->format('d F Y, H:i');
         <div class="section-title">Subject details</div>
         <table class="info-grid">
             <tr><td>Name screened</td><td>{{ $log->query }}</td></tr>
-            <tr><td>Type</td><td>{{ $log->entity_type === 'entity' ? 'Corporate entity' : 'Individual' }}</td></tr>
+            <tr><td>Type</td><td>{{ ['entity' => 'Corporate entity', 'vessel' => 'Ship / vessel', 'crypto' => 'Crypto wallet'][$log->entity_type] ?? 'Individual' }}</td></tr>
+            @foreach(['id_number' => 'Document number', 'id_expiry' => 'Document expiry', 'residence' => 'Country of residence', 'industry' => 'Industry'] as $k => $l)
+            @if(!empty($log->result['recorded'][$k]))<tr><td>{{ $l }}</td><td>{{ $log->result['recorded'][$k] }}</td></tr>@endif
+            @endforeach
             <tr><td>Screening reference</td><td>{{ $ref }}</td></tr>
             <tr><td>Screening date</td><td>{{ $screenedOn }}</td></tr>
             <tr><td>Screened by</td><td>{{ $log->screener?->name ?? '—' }}</td></tr>
@@ -155,7 +158,7 @@ $reviewedOn   = $log->reviewed_at?->format('d F Y, H:i');
 
     <div class="section">
         <div class="section-title">
-            {{ $log->entity_type === 'entity' ? 'Company' : 'Individual' }}: {{ $log->query }}
+            {{ ['entity' => 'Company', 'vessel' => 'Ship', 'crypto' => 'Wallet'][$log->entity_type] ?? 'Individual' }}: {{ $log->query }}
             @if($isMatch) — <span style="color:#dc2626;">⚠ MATCH</span>
             @else — <span style="color:#16a34a;">✓ CLEAR</span>
             @endif
