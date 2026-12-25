@@ -19,7 +19,8 @@
                         @if($sub)
                             <a href="{{ route('tenant.tfs.show', [$t->slug, $sub->id]) }}" class="text-xs hover:underline {{ $sub->status === 'submitted' ? 'text-green-700' : 'text-amber-700' }}">{{ $sub->status === 'submitted' ? 'Complete' : ($sub->survey_evidence_path ? 'Filed, check missing' : 'Link saved, not filed') }}</a>
                             @if(!$sub->survey_evidence_path)
-                                <button type="button" data-copy="{{ $sub->survey_url }}" class="ml-2 text-xs bg-blue-600 text-white rounded px-2 py-1">Copy link</button>
+                                <a href="{{ $sub->survey_url }}" target="_blank" rel="noopener noreferrer" class="ml-2 text-xs bg-blue-600 text-white rounded px-2 py-1">Open survey</a>
+                                <button type="button" data-copy="{{ $sub->survey_url }}" class="ml-1 text-xs bg-gray-800 text-white rounded px-2 py-1">Copy link</button>
                                 <div class="mt-2 max-w-sm">@include('tenant.tfs._paste', ['tenant' => $t, 'submission' => $sub])</div>
                             @endif
                         @else

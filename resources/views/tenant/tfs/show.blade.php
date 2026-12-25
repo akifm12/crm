@@ -32,10 +32,12 @@
                     <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="inline-block bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg">Open survey</a>
                 @elseif($url)
                     {{-- Blue Arrow files for many clients from one browser: each link needs its own private window --}}
-                    <p class="font-medium text-gray-800">1. Copy the link, open a private window (Ctrl+Shift+N), paste and submit. Close that window afterwards.</p>
+                    <p class="font-medium text-gray-800">1. Open the survey, choose the answer and submit.</p>
+                    <p class="text-xs text-gray-500">Filing for several clients? Use a private window for each: copy the link, press Ctrl+Shift+N, paste, and close that window afterwards.</p>
+                    <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="inline-block bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg">Open survey</a>
                     <div class="flex gap-2">
                         <input type="text" readonly value="{{ $url }}" onclick="this.select()" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-500">
-                        <button type="button" data-copy="{{ $url }}" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">Copy link</button>
+                        <button type="button" data-copy="{{ $url }}" class="bg-gray-800 hover:bg-gray-900 text-white text-sm font-medium px-4 py-2 rounded-lg">Copy link</button>
                     </div>
                 @endif
                 <p class="font-medium text-gray-800">2. When it says "Survey completed successfully", press <b>Win+Shift+S</b> and drag over the page.</p>
