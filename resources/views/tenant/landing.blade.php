@@ -56,7 +56,7 @@
             </div>
 
             <p class="mt-8 text-xs text-gray-400">
-                Powered by <a href="https://bluearrow.ae" class="underline">BlueArrow</a>
+                Powered by <a href="https://bluearrow.ae" class="underline">Blue Arrow IT Solutions</a>
             </p>
         </div>
     </main>

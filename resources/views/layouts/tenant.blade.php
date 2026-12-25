@@ -317,6 +317,8 @@
     </div>
     @endauth
 
+    <p style="flex-shrink:0;padding:8px 12px 10px;border-top:1px solid rgba(255,255,255,0.06);font-size:10px;text-align:center;color:rgba(255,255,255,0.45)">Powered by Blue Arrow IT Solutions</p>
+
 </aside>
 
 {{-- ── Main content ────────────────────────────────────────────────────── --}}
@@ -332,7 +334,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:16px;flex-shrink:0">
             <span style="font-size:12px;color:#9ca3af">{{ now()->format('l, d M Y') }}</span>
-            <img src="{{ asset('brand/portal-logo.png') }}" alt="Blue Arrow KYC &amp; Compliance Portal" style="height:40px;width:auto">
+            <img src="{{ asset('brand/portal-logo.png') }}" alt="Blue Arrow KYC &amp; Compliance Portal" style="height:34px;width:auto">
         </div>
     </header>
 

@@ -17,6 +17,7 @@
         <h1 class="text-xl font-bold text-gray-900 mb-2">Already submitted</h1>
         <p class="text-gray-500 text-sm">This KYC form has already been completed. If you believe this is an error, please contact <strong>{{ $tenant->name }}</strong>.</p>
         <p class="text-xs text-gray-400 mt-6">{{ $tenant->name }} · AML Compliance Department</p>
+        <p class="text-gray-400 mt-2" style="font-size:10px">Powered by Blue Arrow IT Solutions</p>
     </div>
 </div>
 </body>

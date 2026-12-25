@@ -53,6 +53,8 @@
             </button>
         </form>
     </div>
+    <p style="flex-shrink:0;padding:8px 12px 10px;border-top:1px solid rgba(255,255,255,0.06);font-size:10px;text-align:center;color:rgba(255,255,255,0.45)">Powered by Blue Arrow IT Solutions</p>
+
 </aside>
 
 <main style="flex:1;overflow-y:auto">

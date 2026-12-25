@@ -17,6 +17,7 @@
         <h1 class="text-xl font-bold text-gray-900 mb-2">This link has expired</h1>
         <p class="text-gray-500 text-sm">The KYC form link you used has expired. Please contact <strong>{{ $tenant->name }}</strong> to request a new link.</p>
         <p class="text-xs text-gray-400 mt-6">{{ $tenant->name }} · AML Compliance Department</p>
+        <p class="text-gray-400 mt-2" style="font-size:10px">Powered by Blue Arrow IT Solutions</p>
     </div>
 </div>
 </body>

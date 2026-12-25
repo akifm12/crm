@@ -734,7 +734,7 @@
 
     </form>
 
-    <p class="text-center text-xs text-gray-400 mt-6">Powered by Blue Arrow Management Consultants · AML Compliance Platform</p>
+    <p class="text-center text-xs text-gray-400 mt-6">Powered by Blue Arrow IT Solutions</p>
 </div>
 
 <script>

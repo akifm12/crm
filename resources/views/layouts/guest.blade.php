@@ -25,6 +25,8 @@
             <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white shadow-md overflow-hidden sm:rounded-lg">
                 {{ $slot }}
             </div>
+
+            <p class="mt-6 text-xs text-gray-400">Powered by Blue Arrow IT Solutions</p>
         </div>
     </body>
 </html>

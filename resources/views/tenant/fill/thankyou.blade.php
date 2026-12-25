@@ -25,6 +25,7 @@
             </ul>
         </div>
         <p class="text-xs text-gray-400 mt-6">{{ $tenant->name }} · AML Compliance Department</p>
+        <p class="text-gray-400 mt-2" style="font-size:10px">Powered by Blue Arrow IT Solutions</p>
     </div>
 </div>
 </body>
