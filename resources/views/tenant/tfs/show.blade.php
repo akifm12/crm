@@ -25,18 +25,22 @@
                 @if($submission->scan() && ($submission->scan()->pending() || $submission->scan()->result === 'confirmed'))
                     <div class="bg-red-50 border border-red-200 rounded-lg p-3 text-red-800">The customer check shows a match to review or a confirmed match. Settle it before you answer the survey.</div>
                 @endif
-                <ol class="list-decimal ml-5 space-y-1 text-gray-700">
-                    <li>Copy your survey link.</li>
-                    <li>Open a private window (<b>Ctrl+Shift+N</b>), paste the link and submit your answer.</li>
-                    <li>When it says "Survey completed successfully", snip the page (<b>Win+Shift+S</b>).</li>
-                    <li>Come back here, click the box below and press <b>Ctrl+V</b>.</li>
-                </ol>
-                @if($url)
-                <div class="flex gap-2">
-                    <input type="text" readonly value="{{ $url }}" onclick="this.select()" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-500">
-                    <button type="button" data-copy="{{ $url }}" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">Copy link</button>
-                </div>
+                @php $filer = auth()->user()?->tenant_id === null; @endphp
+                @if($url && !$filer)
+                    {{-- A tenant only ever opens its own link, so an ordinary tab is enough --}}
+                    <p class="font-medium text-gray-800">1. Open your survey, choose your answer and submit it.</p>
+                    <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="inline-block bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg">Open survey</a>
+                @elseif($url)
+                    {{-- Blue Arrow files for many clients from one browser: each link needs its own private window --}}
+                    <p class="font-medium text-gray-800">1. Copy the link, open a private window (Ctrl+Shift+N), paste and submit. Close that window afterwards.</p>
+                    <div class="flex gap-2">
+                        <input type="text" readonly value="{{ $url }}" onclick="this.select()" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-500">
+                        <button type="button" data-copy="{{ $url }}" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">Copy link</button>
+                    </div>
                 @endif
+                <p class="font-medium text-gray-800">2. When it says "Survey completed successfully", press <b>Win+Shift+S</b> and drag over the page.</p>
+                <p class="font-medium text-gray-800">3. Come back here and press <b>Ctrl+V</b>.</p>
+                @if($url && !$filer)<p class="text-xs text-gray-400">If the survey does not open properly, right-click <b>Open survey</b> and choose "Open link in incognito window".</p>@endif
                 @include('tenant.tfs._paste')
             @endif
         </div>

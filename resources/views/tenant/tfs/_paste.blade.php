@@ -1,7 +1,7 @@
 {{-- Paste a snip of the Ministry's confirmation page (Ctrl+V). Needs $submission and $tenant. --}}
 <div class="tfs-paste border-2 border-dashed border-gray-300 rounded-lg p-3 text-center text-xs text-gray-500 cursor-pointer focus:border-blue-500 focus:bg-blue-50 focus:outline-none"
      tabindex="0" data-url="{{ route('tenant.tfs.upload', [$tenant->slug, $submission->id, 'survey']) }}" data-token="{{ csrf_token() }}">
-    <p class="tfs-hint">Click here, then press <b>Ctrl+V</b> to paste the screenshot of the confirmation page</p>
+    <p class="tfs-hint">Press <b>Ctrl+V</b> here to paste the screenshot of the confirmation page</p>
     <div class="tfs-preview hidden">
         <img class="max-h-48 mx-auto border border-gray-200 rounded" alt="Pasted screenshot">
         <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
@@ -23,7 +23,9 @@
     const q = (box, s) => box.querySelector(s);
     function reset(box) { box._file = null; q(box, '.tfs-preview').classList.add('hidden'); q(box, '.tfs-hint').classList.remove('hidden'); q(box, '.tfs-msg').textContent = ''; }
     document.addEventListener('paste', function (e) {
-        const box = document.activeElement && document.activeElement.closest('.tfs-paste');
+        // With a single box on the page there is nothing to click first
+        const all = document.querySelectorAll('.tfs-paste');
+        const box = (document.activeElement && document.activeElement.closest('.tfs-paste')) || (all.length === 1 ? all[0] : null);
         if (!box) return;
         const item = Array.from(e.clipboardData.items).find(i => i.type.startsWith('image/'));
         if (!item) { q(box, '.tfs-msg').textContent = 'The clipboard holds no picture. Snip the page with Win+Shift+S first.'; return; }
