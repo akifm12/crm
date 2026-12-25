@@ -314,19 +314,34 @@ async function submit(url, answerText, shotAfter, shotBefore) {
         await new Promise(r => setTimeout(r, 3000));
 
         const finalText  = await page.evaluate(() => document.body.innerText);
-        const submitGone = !await page.$('[name="SubmitButton"][value="Submit"]');
-        const success    = submitGone || /thank|submitted|success|received|completed/i.test(finalText);
-        debug('final page', { success, submitGone, excerpt: finalText.slice(0, 300) });
+        // Only the Ministry's own confirmation counts. A firewall rejection page also has no
+        // Submit button, so "the button is gone" proves nothing.
+        const success    = /survey completed successfully|thank you for taking the time to complete/i.test(finalText);
+        const rejected   = /requested URL was rejected/i.test(finalText);
+        const supportId  = (finalText.match(/support ID is:\s*<?\s*(\d+)/i) || [])[1];
+        debug('final page', { success, rejected, excerpt: finalText.slice(0, 300) });
 
-        // Evidence 2: the confirmation page
-        // The answer has already gone: a failed capture must not be reported as a failed submission
+        if (!success) {
+            await safeShot(page, 'not-confirmed');
+            await browser.close();
+            console.log(JSON.stringify({
+                success: false,
+                message: (rejected
+                    ? 'NOT SUBMITTED: the Ministry website rejected the request' + (supportId ? ' (support ID ' + supportId + ')' : '') + '.'
+                    : 'NOT CONFIRMED: the Ministry did not show its confirmation page.')
+                    + ' Open the link yourself in a private window, submit it there and upload the screenshot.',
+            }));
+            return;
+        }
+
+        // The answer has been accepted: a failed capture must not be reported as a failed submission
         if (shotAfter) await capture(browser, page, shotAfter, url, 'AFTER SUBMIT', sel.text)
             .catch(e => debug('after-submit capture failed', { error: e.message }));
 
         await browser.close();
         console.log(JSON.stringify({
             success,
-            message:       success ? 'Submitted successfully' : 'Unexpected response — check the screenshot',
+            message:       'Submitted successfully',
             selected_text: sel.text,
         }));
 
