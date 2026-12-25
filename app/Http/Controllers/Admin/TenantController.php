@@ -17,11 +17,19 @@ use Illuminate\Validation\Rule;
 
 class TenantController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $tenants = Tenant::withCount('clients')->latest()->get();
+        $status = in_array($request->query('status'), ['inactive', 'all'], true) ? $request->query('status') : 'active';
+
+        $all     = Tenant::withCount('clients')->latest()->get();
+        $counts  = [
+            'active'   => $all->where('is_active', true)->count(),
+            'inactive' => $all->where('is_active', false)->count(),
+            'all'      => $all->count(),
+        ];
+        $tenants = $status === 'all' ? $all : $all->where('is_active', $status === 'active')->values();
         $sectors = SectorConfig::sectors();
-        return view('admin.tenants.index', compact('tenants', 'sectors'));
+        return view('admin.tenants.index', compact('tenants', 'sectors', 'status', 'counts'));
     }
 
     public function create()

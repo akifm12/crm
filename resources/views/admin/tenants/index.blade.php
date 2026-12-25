@@ -18,6 +18,15 @@
 <div class="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">{{ session('success') }}</div>
 @endif
 
+<div class="mb-4 inline-flex rounded-lg border border-gray-200 bg-white p-1 text-sm">
+    @foreach(['active' => 'Active', 'inactive' => 'Inactive', 'all' => 'All'] as $key => $label)
+    <a href="{{ route('kyc.tenants', $key === 'active' ? [] : ['status' => $key]) }}"
+       class="px-3 py-1.5 rounded-md font-medium transition {{ $status === $key ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100' }}">
+        {{ $label }} <span class="{{ $status === $key ? 'text-blue-100' : 'text-gray-400' }}">{{ $counts[$key] }}</span>
+    </a>
+    @endforeach
+</div>
+
 <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
     <table class="min-w-full text-sm">
         <thead class="bg-gray-50">
@@ -70,7 +79,7 @@
                 </td>
             </tr>
             @empty
-            <tr><td colspan="6" class="px-4 py-12 text-center text-gray-400">No tenants yet. Create your first portal client.</td></tr>
+            <tr><td colspan="6" class="px-4 py-12 text-center text-gray-400">{{ $counts['all'] ? 'No ' . $status . ' tenants.' : 'No tenants yet. Create your first portal client.' }}</td></tr>
             @endforelse
         </tbody>
     </table>
