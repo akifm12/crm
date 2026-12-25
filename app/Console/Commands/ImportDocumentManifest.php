@@ -56,7 +56,7 @@ class ImportDocumentManifest extends Command
         }
 
         $dry     = (bool) $this->option('dry-run');
-        $clients = BullionClient::where('tenant_id', $tenant->id)->pluck('id')->flip();
+        $clients = BullionClient::withTrashed()->where('tenant_id', $tenant->id)->pluck('id')->flip();   // archived clients keep their records too
         $seen    = []; // client id => [sha256 => true]
         $stats   = ['added' => 0, 'duplicate' => 0, 'failed' => 0];
 
