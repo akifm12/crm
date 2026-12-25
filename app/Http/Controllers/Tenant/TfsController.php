@@ -7,7 +7,6 @@ use App\Models\TfsNotice;
 use App\Models\TfsSubmission;
 use App\Services\TfsScanner;
 use Illuminate\Http\Request;
-use App\Services\TfsService;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -17,8 +16,6 @@ use Illuminate\Support\Facades\Storage;
  */
 class TfsController extends Controller
 {
-    public function __construct(private TfsService $tfs) {}
-
     private const EVIDENCE = [
         'survey' => 'survey_evidence_path',
         'search' => 'search_evidence_path',
@@ -101,7 +98,8 @@ class TfsController extends Controller
             'status'     => 'draft',
         ]);
 
-        return redirect()->route('tenant.tfs.show', [$tenant->slug, $sub->id]);
+        // From the admin overview, stay on the list to carry on with the next tenant
+        return $request->boolean('stay') ? back() : redirect()->route('tenant.tfs.show', [$tenant->slug, $sub->id]);
     }
 
     public function show(string $slug, TfsSubmission $submission)
@@ -118,7 +116,11 @@ class TfsController extends Controller
         abort_if($submission->tenant_id !== $tenant->id, 404);
         abort_unless(isset(self::EVIDENCE[$type]), 404);
 
-        $request->validate(['file' => 'required|file|mimes:png,jpg,jpeg,pdf|max:8192']);
+        $data = $request->validate([
+            'file'   => 'required|file|mimes:png,jpg,jpeg,pdf|max:8192',
+            'answer' => 'nullable|in:no_match,partial_match,confirmed_match',
+        ]);
+        if ($type === 'survey' && !empty($data['answer'])) $submission->selected_response = $data['answer'];
 
         $column = self::EVIDENCE[$type];
         $file   = $request->file('file');
@@ -131,7 +133,7 @@ class TfsController extends Controller
         $submission->$column = 'tfs-evidence/' . $name;
         $submission->refreshStatus();
 
-        return back()->with('success', 'Saved.');
+        return $request->expectsJson() ? response()->json(['success' => true]) : back()->with('success', 'Saved.');
     }
 
     public function file(string $slug, TfsSubmission $submission, string $type)
@@ -144,72 +146,5 @@ class TfsController extends Controller
         abort_if(!$rel || !Storage::disk('public')->exists($rel), 404);
 
         return response()->file(Storage::disk('public')->path($rel));
-    }
-
-    /**
-     * Opens the tenant's survey link in a headless browser (the Ministry site sits behind
-     * a JS bot challenge and refuses framing, so it cannot be embedded) and returns the
-     * question and the answers it offers. Reads only; nothing is answered.
-     */
-    public function load(string $slug, TfsSubmission $submission)
-    {
-        $tenant = app('tenant');
-        abort_if($submission->tenant_id !== $tenant->id, 404);
-
-        $r = $this->tfs->preview($this->surveyUrl($submission));
-
-        return response()->json([
-            'state'   => $r['state'] ?? 'unknown',
-            'options' => array_values($r['options'] ?? []),
-            'text'    => mb_substr(trim((string) ($r['text'] ?? '')), 0, 1500),
-            'message' => $r['message'] ?? null,
-        ]);
-    }
-
-    /**
-     * Submits the answer the tenant chose and clicked Submit on. The script only selects
-     * an option whose text matches exactly. Anything other than "no match" raises an
-     * inquiry at the Ministry, so it needs an explicit extra confirmation.
-     */
-    public function answer(Request $request, string $slug, TfsSubmission $submission)
-    {
-        $tenant = app('tenant');
-        abort_if($submission->tenant_id !== $tenant->id, 404);
-
-        $data = $request->validate(['answer' => 'required|string|max:300', 'confirm_match' => 'nullable|boolean']);
-
-        if (!TfsService::isSafeNoMatch($data['answer']) && empty($data['confirm_match'])) {
-            return response()->json(['success' => false, 'message' => 'That answer reports a match and starts an inquiry at the Ministry. It needs explicit confirmation.'], 422);
-        }
-        if ($submission->survey_evidence_path) {
-            return response()->json(['success' => false, 'message' => 'This survey already has a submission screenshot.'], 422);
-        }
-
-        if ($submission->tfs_notice_id && TfsService::isSafeNoMatch($data['answer'])) {
-            $scan = $submission->scan();
-            if ($scan && ($scan->pending() || $scan->result === 'confirmed')) {
-                return response()->json(['success' => false, 'message' => 'The customer check shows a match to review or a confirmed match. Settle it on the notice page before answering "no match".'], 422);
-            }
-            if (!$submission->searchDone()) {
-                return response()->json(['success' => false, 'message' => 'Your customers have not been fully checked. Upload a screenshot of your own search first.'], 422);
-            }
-        }
-
-        $r = $this->tfs->submitTfsUrl($this->surveyUrl($submission), $data['answer']);
-
-        if (!empty($r['success']) && !empty($r['snapshot_path'])) {
-            $submission->survey_evidence_path = $r['snapshot_path'];
-            $submission->selected_response    = TfsService::answerKey($data['answer']);
-            $submission->refreshStatus();
-        }
-
-        return response()->json(['success' => (bool) ($r['success'] ?? false), 'message' => $r['message'] ?? null]);
-    }
-
-    private function surveyUrl(TfsSubmission $submission): string
-    {
-        $url = $submission->survey_url ?: ($submission->tfs_urls[0]['url'] ?? '');
-        abort_unless($url, 404);
-        return $url;
     }
 }
