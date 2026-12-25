@@ -25,6 +25,18 @@ class TfsScan extends Model
     public function label(): string { return self::LABELS[$this->result][0] ?? $this->result; }
     public function badge(): string { return self::LABELS[$this->result][1] ?? 'bg-gray-100 text-gray-600'; }
 
+    /** What the automatic comparison found, in words. */
+    public static function basis(array $m): string
+    {
+        $dob = $m['dob_check'] ?? 'unknown';
+        $nat = $m['nat_check'] ?? 'unknown';
+        if ($dob === 'same' && $nat === 'same') return 'Name, date of birth and nationality all match';
+
+        $missing = array_keys(array_filter(['date of birth' => $dob, 'nationality' => $nat], fn ($c) => $c === 'unknown'));
+
+        return 'Name matches' . ($missing ? '; ' . implode(' and ', $missing) . ' cannot be compared (not recorded)' : '');
+    }
+
     public function pending(): int
     {
         return collect($this->matches ?? [])->whereNull('decision')->count();

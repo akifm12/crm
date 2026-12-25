@@ -33,6 +33,9 @@
         </div>
 
         @foreach($scan->matches ?? [] as $m)
+        @if($loop->first || ($m['decision'] === 'ruled_out' && $scan->matches[$loop->index - 1]['decision'] !== 'ruled_out'))
+            @if($m['decision'] === 'ruled_out')<p class="mt-5 text-xs font-semibold uppercase text-gray-400">Same name, ruled out on date of birth or nationality (no action needed)</p>@endif
+        @endif
         <div class="mt-4 border rounded-lg {{ $m['decision'] === 'confirmed' ? 'border-red-300' : ($m['decision'] ? 'border-gray-200' : 'border-amber-300') }}">
             <div class="grid md:grid-cols-2 gap-4 p-4 text-sm">
                 <div>
@@ -52,8 +55,9 @@
                 </div>
             </div>
             <div class="border-t border-gray-100 p-4">
+                @if($m['decision'] !== 'ruled_out')<p class="text-sm font-semibold text-gray-800 mb-1">{{ \App\Models\TfsScan::basis($m) }}</p>@endif
                 @if($m['decision'])
-                    <p class="text-sm {{ $m['decision'] === 'confirmed' ? 'text-red-700' : 'text-green-700' }} font-medium">{{ $m['decision'] === 'confirmed' ? 'Confirmed as the same party' : 'Cleared: not the same party' }}</p>
+                    <p class="text-sm {{ $m['decision'] === 'confirmed' ? 'text-red-700' : 'text-green-700' }} font-medium">{{ $m['decision'] === 'confirmed' ? 'Confirmed as the same party' : ($m['decision'] === 'ruled_out' ? 'Ruled out automatically' : 'Cleared: not the same party') }}</p>
                     <p class="text-xs text-gray-500">{{ $m['comment'] }} — {{ $m['by'] }}, {{ $m['at'] }}</p>
                 @endif
                 <details class="mt-1" @if(!$m['decision']) open @endif>

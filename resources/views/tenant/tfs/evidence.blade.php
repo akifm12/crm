@@ -21,7 +21,7 @@ th { background: #000; color: #fff; }
 <tr><td style="width:25%">Checked on</td><td>{{ $scan->scanned_at->copy()->timezone('Asia/Dubai')->format('d M Y H:i') }} (UAE time)</td></tr>
 <tr><td>Customers checked</td><td>{{ $scan->clients_checked }} (including {{ $scan->archived_checked }} archived)</td></tr>
 <tr><td>Names checked</td><td>{{ $scan->records_checked }} (customers, shareholders, signatories and UBOs)</td></tr>
-<tr><td>Method</td><td>Exact full-name search against every name and alias below. Capitals, punctuation, word order and company legal-form endings are ignored.</td></tr>
+<tr><td>Method</td><td>Exact full-name search against every name and alias below (capitals, punctuation, word order and company legal-form endings are ignored). A same-named entry is ruled out only where the date of birth or nationality is recorded on both sides and differs.</td></tr>
 </table>
 @if($scan->matches)
 <h2>Matches and decisions</h2>
@@ -32,7 +32,7 @@ th { background: #000; color: #fff; }
 Nationality: {{ implode(', ', $m['listed_nationality'] ?? []) ?: 'not given' }}; born: {{ implode(' or ', $m['listed_dob'] ?? []) ?: 'not given' }}
 @if(!empty($m['aliases']))<br>Also known as: {{ implode('; ', $m['aliases']) }}@endif
 @if(!empty($m['comments']))<br>UN comments: {{ $m['comments'] }}@endif</span></td>
-<td>{{ $m['decision'] === 'confirmed' ? 'Same party' : ($m['decision'] === 'cleared' ? 'Not the same party' : 'Awaiting review') }}
+<td>{{ $m['decision'] === 'confirmed' ? 'Same party' : ($m['decision'] === 'cleared' ? 'Not the same party' : ($m['decision'] === 'ruled_out' ? 'Ruled out automatically' : 'Awaiting review: ' . \App\Models\TfsScan::basis($m))) }}
 @if($m['decision'])<br><span class="muted">{{ $m['comment'] }} ({{ $m['by'] }}, {{ $m['at'] }})</span>@endif</td></tr>
 @endforeach
 </table>

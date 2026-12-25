@@ -8,6 +8,7 @@ use App\Models\TfsNotice;
 use App\Models\TfsScan;
 use App\Models\TfsSubmission;
 use App\Support\ScreeningSubjects;
+use App\Support\TfsIdentity;
 use App\Support\TfsMatcher;
 
 /** Reads the list notices and checks each tenant's customers (archived ones too) against them. */
@@ -82,7 +83,16 @@ class TfsScanner
                 $key  = sha1($s['client_id'] . '|' . mb_strtolower($s['name']) . '|' . $e['ref']);
                 $old  = $earlier->get($key);
                 $keep = $old && ($old['names_hash'] ?? null) === $hash;   // the listing changed → decide again
+                // Same full name: now the date of birth and nationality must not contradict it
+                $dobCheck = TfsIdentity::dob($s['born'], $e['dob'] ?? []);
+                $natCheck = TfsIdentity::nationality($s['nationality'], $e['nationality'] ?? []);
+                $differs  = array_keys(array_filter(['Date of birth' => $dobCheck, 'Nationality' => $natCheck], fn ($c) => $c === 'differs'));
+                // A decision a person made stands; otherwise a contradiction rules the listing out
+                $byPerson = $keep && !empty($old['decision']) && $old['decision'] !== 'ruled_out';
+                $auto     = !$byPerson && $differs;
+
                 $matches[] = [
+                    'dob_check' => $dobCheck, 'nat_check' => $natCheck,
                     'key' => $key, 'names_hash' => $hash,
                     'client_id' => $s['client_id'], 'client' => $s['client'], 'archived' => $s['archived'],
                     'name' => $s['name'], 'role' => $s['role'], 'nationality' => $s['nationality'], 'dob' => $s['dob'],
@@ -91,13 +101,16 @@ class TfsScanner
                     'listed_dob' => $e['dob'] ?? [], 'listed_nationality' => $e['nationality'] ?? [], 'comments' => $e['comments'] ?? '',
                     'aliases' => collect($e['names'])->unique(fn ($n) => mb_strtolower($n))
                         ->reject(fn ($n) => mb_strtolower($n) === mb_strtolower($e['name']))->values()->all(),
-                    'decision' => $keep ? ($old['decision'] ?? null) : null,
-                    'comment'  => $keep ? ($old['comment'] ?? null) : null,
-                    'by'       => $keep ? ($old['by'] ?? null) : null,
-                    'at'       => $keep ? ($old['at'] ?? null) : null,
+                    'decision' => $byPerson ? $old['decision'] : ($auto ? 'ruled_out' : null),
+                    'comment'  => $byPerson ? $old['comment'] : ($auto ? implode(' and ', $differs) . ' differ' . (count($differs) > 1 ? '' : 's') : null),
+                    'by'       => $byPerson ? $old['by'] : ($auto ? 'automatic check' : null),
+                    'at'       => $byPerson ? $old['at'] : ($auto ? now()->toDateTimeString() : null),
                 ];
             }
         }
+        // Those still needing a person first
+        usort($matches, fn ($a, $b) => ($a['decision'] === 'ruled_out') <=> ($b['decision'] === 'ruled_out'));
+
         $scan->fill([
             'matches'          => $matches,
             'clients_checked'  => $clients,
@@ -172,6 +185,7 @@ class TfsScanner
                         'name' => $name, 'role' => $s['role'], 'match' => TfsMatcher::key($name),
                         'nationality' => $r === $c && $s['kind'] === 'entity' ? $c->country_of_incorporation : ($r->nationality ?? null),
                         'dob' => ($r->dob ?? null) ? \Carbon\Carbon::parse($r->dob)->format('d M Y') : null,
+                        'born' => ($r->dob ?? null) ? \Carbon\Carbon::parse($r->dob)->format('Y-m-d') : null,
                     ];
                 }
             }
