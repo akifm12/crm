@@ -117,19 +117,22 @@ class BatchScreenTenant extends Command
                 ]),
             ]);
 
-            // ── Log ──────────────────────────────────────────────────────
-            ScreeningLog::create([
-                'tenant_id'         => $tenant->id,
-                'bullion_client_id' => $client->id,
-                'screened_by'       => null,
-                'query'             => $client->displayName(),
-                'entity_type'       => $isCorporate ? 'entity' : 'individual',
-                'status'            => $overallStatus,
-                'total_hits'        => $totalHits,
-                'source'            => 'kyc',
-                'reference'         => $reference,
-                'result'            => ['all_results' => $allResults],
-            ]);
+            // ── Log one row per subject, so each can be reviewed and synced ──
+            $companies = $client->shareholders->where('shareholder_type', 'corporate')->pluck('name');
+            foreach ($allResults as $r) {
+                ScreeningLog::create([
+                    'tenant_id'         => $tenant->id,
+                    'bullion_client_id' => $client->id,
+                    'screened_by'       => null,
+                    'query'             => $r['name'] ?? $client->displayName(),
+                    'entity_type'       => ($r['role'] ?? '') === 'Company' || $companies->contains($r['name'] ?? '') ? 'entity' : 'individual',
+                    'status'            => $r['summary']['status'] ?? 'clear',
+                    'total_hits'        => $r['summary']['total_hits'] ?? 0,
+                    'source'            => 'kyc',
+                    'reference'         => $reference,
+                    'result'            => $r['summary'] ?? [],
+                ]);
+            }
 
             $pass++;
             if ($sleep > 0) sleep($sleep);
