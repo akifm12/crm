@@ -4,160 +4,9 @@
 @section('page-subtitle', 'AML & sanctions screening via Blue Arrow Sentinel')
 
 @section('content')
-<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-
-    {{-- ── SEARCH FORM ──────────────────────────────────────────────────── --}}
-    <div class="lg:col-span-1">
-        <div class="bg-white rounded-xl border border-gray-200 p-5" x-data="{ type: '{{ old('entity_type', $client && $client->client_type === 'individual' ? 'individual' : ($client ? 'entity' : 'individual')) }}', number: @js(old('id_number', $client ? ($client->client_type !== 'individual' ? $client->trade_license_no : ($client->passport_number ?: $client->eid_number)) : '') ?? '') }">
-
-            <h2 class="text-sm font-semibold text-gray-700 mb-4">Run screening</h2>
-
-            {{-- Pre-loaded client notice --}}
-            @if($client)
-            <div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                <p class="text-xs font-semibold text-blue-700 mb-1">Pre-loaded client</p>
-                <p class="text-sm text-gray-800 font-medium">{{ $client->displayName() }}</p>
-                <p class="text-xs text-gray-500 mt-0.5">
-                    Result will be saved to this client's profile.
-                    <a href="{{ route('tenant.clients.show', [$tenant->slug, $client->id]) }}" class="text-blue-600 hover:underline ml-1">View profile →</a>
-                </p>
-            </div>
-            @endif
-
-            <form method="POST" action="{{ route('tenant.screening.run', $tenant->slug) }}" class="space-y-4">
-                @csrf
-
-                @if($client)
-                <input type="hidden" name="client_id" value="{{ $client->id }}">
-                @endif
-
-                {{-- Same fields as the Sentinel app's screening form --}}
-                @php
-                    $entityDoc = $client && $client->client_type !== 'individual';
-                    $personDoc = $client && $client->client_type === 'individual';
-                    $usePassport = $personDoc && $client->passport_number;
-                    $docNumber = $entityDoc ? $client->trade_license_no : ($usePassport ? $client->passport_number : ($personDoc ? $client->eid_number : ''));
-                    $docExpiry = $entityDoc ? $client->trade_license_expiry : ($usePassport ? $client->passport_expiry : ($personDoc ? $client->eid_expiry : null));
-                    $selectedCountry = old('country', $client ? ($client->country_of_incorporation ?? $client->nationality ?? 'United Arab Emirates') : '');
-                    $input = 'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white';
-                    $label = 'block text-xs font-medium text-gray-600 mb-1';
-                @endphp
-                <div>
-                    <label class="{{ $label }}">Type</label>
-                    <div class="grid grid-cols-2 gap-1.5">
-                        @foreach(['individual' => 'Individual', 'entity' => 'Entity / Company', 'vessel' => 'Ship / Vessel', 'crypto' => 'Crypto wallet'] as $key => $text)
-                        <button type="button" @click="type='{{ $key }}'"
-                                :class="type==='{{ $key }}' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'"
-                                class="py-2 text-sm font-medium border rounded-lg transition">{{ $text }}</button>
-                        @endforeach
-                    </div>
-                    <input type="hidden" name="entity_type" :value="type">
-                </div>
-
-                <div>
-                    <label class="{{ $label }}">
-                        <span x-text="{individual:'Full name', entity:'Company / entity name', vessel:'Ship name', crypto:'Wallet address'}[type]"></span>
-                        <span class="text-red-500" x-show="type!=='vessel'">*</span>
-                    </label>
-                    <input type="text" name="search_query" :required="type!=='vessel'"
-                           value="{{ old('search_query', $client ? ($client->client_type !== 'individual' ? $client->company_name : $client->full_name) : '') }}"
-                           class="{{ $input }}">
-                </div>
-
-                <div x-show="type!=='crypto'">
-                    <label class="{{ $label }}">
-                        <span x-text="{individual:'Nationality', entity:'Country of incorporation', vessel:'Flag (optional)', crypto:''}[type]"></span>
-                        <span class="text-red-500" x-show="type==='individual' || type==='entity'">*</span>
-                    </label>
-                    <select name="country" :required="type==='individual' || type==='entity'" class="{{ $input }}">
-                        <option value="">Select country…</option>
-                        @foreach($countries as $name)
-                            <option value="{{ $name }}" {{ $selectedCountry === $name ? 'selected' : '' }}>{{ $name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <fieldset x-show="type==='individual'" :disabled="type!=='individual'" class="space-y-3">
-                    <div>
-                        <label class="{{ $label }}">Date of birth (optional)</label>
-                        <input type="date" name="dob" value="{{ old('dob', $client?->dob?->format('Y-m-d') ?? '') }}" class="{{ $input }}">
-                    </div>
-                    <div>
-                        <label class="{{ $label }}">Passport / national ID (optional)</label>
-                        <input type="text" name="id_number" x-model="number" class="{{ $input }}">
-                    </div>
-                    <div>
-                        <label class="{{ $label }}">ID expiry date <span class="text-red-500" x-show="number">*</span><span class="text-gray-400 font-normal" x-show="!number">(needed with a number)</span></label>
-                        <input type="date" name="id_expiry" :required="type==='individual' && number" value="{{ old('id_expiry', $personDoc ? $docExpiry?->format('Y-m-d') : '') }}" class="{{ $input }}">
-                    </div>
-                    <div>
-                        <label class="{{ $label }}">Country of residence (optional)</label>
-                        <select name="residence" class="{{ $input }}">
-                            <option value="">Select country of residence…</option>
-                            @foreach($countries as $name)
-                                <option value="{{ $name }}" {{ old('residence') === $name ? 'selected' : '' }}>{{ $name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </fieldset>
-
-                <fieldset x-show="type==='entity'" :disabled="type!=='entity'" class="space-y-3">
-                    <div>
-                        <label class="{{ $label }}">Trade licence / incorporation no. (optional)</label>
-                        <input type="text" name="id_number" x-model="number" class="{{ $input }}">
-                    </div>
-                    <div>
-                        <label class="{{ $label }}">Licence expiry date <span class="text-red-500" x-show="number">*</span><span class="text-gray-400 font-normal" x-show="!number">(needed with a number)</span></label>
-                        <input type="date" name="id_expiry" :required="type==='entity' && number" value="{{ old('id_expiry', $entityDoc ? $docExpiry?->format('Y-m-d') : '') }}" class="{{ $input }}">
-                    </div>
-                    <div>
-                        <label class="{{ $label }}">Date of incorporation (optional)</label>
-                        <input type="date" name="dob" value="{{ old('dob') }}" class="{{ $input }}">
-                    </div>
-                    <div>
-                        <label class="{{ $label }}">Industry / sector (optional)</label>
-                        <select name="industry" class="{{ $input }}">
-                            <option value="">Select industry…</option>
-                            @foreach(['Agriculture & Food Production','Automotive & Transportation','Aviation & Aerospace','Banking & Financial Services','Capital Markets & Investment','Chemicals & Petrochemicals','Construction & Real Estate','Consulting & Professional Services','Consumer Goods & Retail','Cryptocurrency & Digital Assets','Defence & Military','Education & Research','Energy — Oil & Gas','Energy — Renewables & Utilities','Engineering & Manufacturing','Entertainment & Media','Gaming & Gambling','Government & Public Sector','Healthcare & Pharmaceuticals','Hospitality & Tourism','Import / Export & Trading','Information Technology & Software','Insurance','Legal Services','Logistics & Supply Chain','Maritime & Shipping','Mining & Metals','Non-Governmental Organisation (NGO)','Private Equity & Venture Capital','Real Estate Investment','Telecommunications','Textiles & Apparel','Weapons & Arms Trade','Other'] as $industry)
-                                <option value="{{ $industry }}" {{ old('industry') === $industry ? 'selected' : '' }}>{{ $industry }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </fieldset>
-
-                <fieldset x-show="type==='vessel'" :disabled="type!=='vessel'" class="space-y-1">
-                    <label class="{{ $label }}">IMO number (best match)</label>
-                    <input type="text" name="id_number" inputmode="numeric" value="{{ old('id_number') }}" placeholder="7 digits, e.g. 9288693" class="{{ $input }}">
-                    <p class="text-xs text-gray-400">Enter the ship name, the IMO number, or both.</p>
-                </fieldset>
-
-                <div x-data="{ threshold: {{ (int) old('threshold', 65) }} }">
-                    <label class="{{ $label }}">Match threshold: <span class="font-bold text-blue-600" x-text="threshold + '%'"></span></label>
-                    <input type="range" name="threshold" min="40" max="95" x-model="threshold" class="w-full">
-                </div>
-
-                <button type="submit"
-                        class="w-full py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                    </svg>
-                    Run screening
-                </button>
-            </form>
-
-            @if(session('error'))
-            <div class="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
-                {{ session('error') }}
-            </div>
-            @endif
-        </div>
-    </div>
-
-    {{-- ── RESULTS ───────────────────────────────────────────────────────── --}}
-    <div class="lg:col-span-2">
-
+{{-- ── RESULTS (only after a screening has been run) ─────────────────── --}}
+@if(isset($result))
+<div class="mb-5">
         @if(isset($result))
 
         {{-- Result header --}}
@@ -281,24 +130,156 @@
                 </a>
             @endif
         </div>
-
-        @else
-
-        {{-- Empty state --}}
-        <div class="bg-white rounded-xl border border-dashed border-gray-300 p-16 text-center">
-            <div class="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg class="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-                </svg>
-            </div>
-            <p class="text-gray-500 font-medium mb-1">No screening run yet</p>
-            <p class="text-sm text-gray-400">Enter a name and run a screening to see results here.</p>
-            <p class="text-xs text-gray-400 mt-3">Screens against UN, OFAC, EU, UAE and other sanctions lists.</p>
-        </div>
-
         @endif
-    </div>
 </div>
+@endif
+
+{{-- ── SEARCH FORM ──────────────────────────────────────────────────── --}}
+        <div class="bg-white rounded-xl border border-gray-200 p-5" x-data="{ type: '{{ old('entity_type', $client && $client->client_type === 'individual' ? 'individual' : ($client ? 'entity' : 'individual')) }}', number: @js(old('id_number', $client ? ($client->client_type !== 'individual' ? $client->trade_license_no : ($client->passport_number ?: $client->eid_number)) : '') ?? '') }">
+
+            <h2 class="text-sm font-semibold text-gray-700 mb-4">Run screening</h2>
+
+            {{-- Pre-loaded client notice --}}
+            @if($client)
+            <div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <p class="text-xs font-semibold text-blue-700 mb-1">Pre-loaded client</p>
+                <p class="text-sm text-gray-800 font-medium">{{ $client->displayName() }}</p>
+                <p class="text-xs text-gray-500 mt-0.5">
+                    Result will be saved to this client's profile.
+                    <a href="{{ route('tenant.clients.show', [$tenant->slug, $client->id]) }}" class="text-blue-600 hover:underline ml-1">View profile →</a>
+                </p>
+            </div>
+            @endif
+
+            <form method="POST" action="{{ route('tenant.screening.run', $tenant->slug) }}" class="grid grid-cols-1 md:grid-cols-4 gap-x-4 gap-y-4 items-start">
+                @csrf
+
+                @if($client)
+                <input type="hidden" name="client_id" value="{{ $client->id }}">
+                @endif
+
+                {{-- Same fields as the Sentinel app's screening form --}}
+                @php
+                    $entityDoc = $client && $client->client_type !== 'individual';
+                    $personDoc = $client && $client->client_type === 'individual';
+                    $usePassport = $personDoc && $client->passport_number;
+                    $docNumber = $entityDoc ? $client->trade_license_no : ($usePassport ? $client->passport_number : ($personDoc ? $client->eid_number : ''));
+                    $docExpiry = $entityDoc ? $client->trade_license_expiry : ($usePassport ? $client->passport_expiry : ($personDoc ? $client->eid_expiry : null));
+                    $selectedCountry = old('country', $client ? ($client->country_of_incorporation ?? $client->nationality ?? 'United Arab Emirates') : '');
+                    $input = 'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white';
+                    $label = 'block text-xs font-medium text-gray-600 mb-1';
+                @endphp
+                <div class="md:col-span-4">
+                    <label class="{{ $label }}">Type</label>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-1.5">
+                        @foreach(['individual' => 'Individual', 'entity' => 'Entity / Company', 'vessel' => 'Ship / Vessel', 'crypto' => 'Crypto wallet'] as $key => $text)
+                        <button type="button" @click="type='{{ $key }}'"
+                                :class="type==='{{ $key }}' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'"
+                                class="py-2 text-sm font-medium border rounded-lg transition">{{ $text }}</button>
+                        @endforeach
+                    </div>
+                    <input type="hidden" name="entity_type" :value="type">
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="{{ $label }}">
+                        <span x-text="{individual:'Full name', entity:'Company / entity name', vessel:'Ship name', crypto:'Wallet address'}[type]"></span>
+                        <span class="text-red-500" x-show="type!=='vessel'">*</span>
+                    </label>
+                    <input type="text" name="search_query" :required="type!=='vessel'"
+                           value="{{ old('search_query', $client ? ($client->client_type !== 'individual' ? $client->company_name : $client->full_name) : '') }}"
+                           class="{{ $input }}">
+                </div>
+
+                <div x-show="type!=='crypto'" class="md:col-span-2">
+                    <label class="{{ $label }}">
+                        <span x-text="{individual:'Nationality', entity:'Country of incorporation', vessel:'Flag (optional)', crypto:''}[type]"></span>
+                        <span class="text-red-500" x-show="type==='individual' || type==='entity'">*</span>
+                    </label>
+                    <select name="country" :required="type==='individual' || type==='entity'" class="{{ $input }}">
+                        <option value="">Select country…</option>
+                        @foreach($countries as $name)
+                            <option value="{{ $name }}" {{ $selectedCountry === $name ? 'selected' : '' }}>{{ $name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <fieldset x-show="type==='individual'" :disabled="type!=='individual'" class="md:col-span-4 grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="{{ $label }}">Date of birth (optional)</label>
+                        <input type="date" name="dob" value="{{ old('dob', $client?->dob?->format('Y-m-d') ?? '') }}" class="{{ $input }}">
+                    </div>
+                    <div>
+                        <label class="{{ $label }}">Passport / national ID (optional)</label>
+                        <input type="text" name="id_number" x-model="number" class="{{ $input }}">
+                    </div>
+                    <div>
+                        <label class="{{ $label }}">ID expiry date <span class="text-red-500" x-show="number">*</span><span class="text-gray-400 font-normal" x-show="!number">(needed with a number)</span></label>
+                        <input type="date" name="id_expiry" :required="type==='individual' && number" value="{{ old('id_expiry', $personDoc ? $docExpiry?->format('Y-m-d') : '') }}" class="{{ $input }}">
+                    </div>
+                    <div>
+                        <label class="{{ $label }}">Country of residence (optional)</label>
+                        <select name="residence" class="{{ $input }}">
+                            <option value="">Select country of residence…</option>
+                            @foreach($countries as $name)
+                                <option value="{{ $name }}" {{ old('residence') === $name ? 'selected' : '' }}>{{ $name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </fieldset>
+
+                <fieldset x-show="type==='entity'" :disabled="type!=='entity'" class="md:col-span-4 grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="{{ $label }}">Trade licence / incorporation no. (optional)</label>
+                        <input type="text" name="id_number" x-model="number" class="{{ $input }}">
+                    </div>
+                    <div>
+                        <label class="{{ $label }}">Licence expiry date <span class="text-red-500" x-show="number">*</span><span class="text-gray-400 font-normal" x-show="!number">(needed with a number)</span></label>
+                        <input type="date" name="id_expiry" :required="type==='entity' && number" value="{{ old('id_expiry', $entityDoc ? $docExpiry?->format('Y-m-d') : '') }}" class="{{ $input }}">
+                    </div>
+                    <div>
+                        <label class="{{ $label }}">Date of incorporation (optional)</label>
+                        <input type="date" name="dob" value="{{ old('dob') }}" class="{{ $input }}">
+                    </div>
+                    <div>
+                        <label class="{{ $label }}">Industry / sector (optional)</label>
+                        <select name="industry" class="{{ $input }}">
+                            <option value="">Select industry…</option>
+                            @foreach(['Agriculture & Food Production','Automotive & Transportation','Aviation & Aerospace','Banking & Financial Services','Capital Markets & Investment','Chemicals & Petrochemicals','Construction & Real Estate','Consulting & Professional Services','Consumer Goods & Retail','Cryptocurrency & Digital Assets','Defence & Military','Education & Research','Energy — Oil & Gas','Energy — Renewables & Utilities','Engineering & Manufacturing','Entertainment & Media','Gaming & Gambling','Government & Public Sector','Healthcare & Pharmaceuticals','Hospitality & Tourism','Import / Export & Trading','Information Technology & Software','Insurance','Legal Services','Logistics & Supply Chain','Maritime & Shipping','Mining & Metals','Non-Governmental Organisation (NGO)','Private Equity & Venture Capital','Real Estate Investment','Telecommunications','Textiles & Apparel','Weapons & Arms Trade','Other'] as $industry)
+                                <option value="{{ $industry }}" {{ old('industry') === $industry ? 'selected' : '' }}>{{ $industry }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </fieldset>
+
+                <fieldset x-show="type==='vessel'" :disabled="type!=='vessel'" class="md:col-span-2 space-y-1">
+                    <label class="{{ $label }}">IMO number (best match)</label>
+                    <input type="text" name="id_number" inputmode="numeric" value="{{ old('id_number') }}" placeholder="7 digits, e.g. 9288693" class="{{ $input }}">
+                    <p class="text-xs text-gray-400">Enter the ship name, the IMO number, or both.</p>
+                </fieldset>
+
+                <div class="md:col-span-2" x-data="{ threshold: {{ (int) old('threshold', 65) }} }">
+                    <label class="{{ $label }}">Match threshold: <span class="font-bold text-blue-600" x-text="threshold + '%'"></span></label>
+                    <input type="range" name="threshold" min="40" max="95" x-model="threshold" class="w-full">
+                </div>
+
+                <button type="submit"
+                        class="md:col-span-2 md:self-end w-full py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    Run screening
+                </button>
+
+                <p class="md:col-span-4 text-xs text-gray-400">Screens against UN, OFAC, EU, UAE and other sanctions lists. Results appear at the top of this page.</p>
+            </form>
+
+            @if(session('error'))
+            <div class="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
+                {{ session('error') }}
+            </div>
+            @endif
+        </div>
 
 {{-- ── SCREENING HISTORY ─────────────────────────────────────────────── --}}
 <div class="mt-8">
