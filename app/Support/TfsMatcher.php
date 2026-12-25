@@ -17,7 +17,7 @@ class TfsMatcher
     // Very common personal names (spelled as tokens() folds them): on their own they identify nobody
     private const COMMON    = ['muhamad', 'ahmed', 'ahmad', 'ali', 'abdul', 'abdulah', 'hasan', 'husain', 'husein', 'khalid', 'ibrahim',
         'saed', 'said', 'sayed', 'syed', 'salem', 'salim', 'saleh', 'omar', 'umar', 'usman', 'osman', 'yusuf', 'yusef', 'ismail', 'mustafa',
-        'mahmud', 'adam', 'khan', 'sultan', 'rahman', 'rehman', 'karim', 'ashraf', 'jamal', 'iqbal', 'shafi', 'nur', 'nor', 'hamed', 'hamad', 'saif'];
+        'mahmud', 'adam', 'abu', 'amin', 'rahim', 'qadir', 'kader', 'khader', 'khan', 'sultan', 'rahman', 'rehman', 'karim', 'ashraf', 'jamal', 'iqbal', 'shafi', 'nur', 'nor', 'hamed', 'hamad', 'saif'];
     private const SAME      = [
         'mohamed' => 'muhamad', 'mohammed' => 'muhamad', 'mohammad' => 'muhamad', 'mohamad' => 'muhamad',
         'muhammad' => 'muhamad', 'muhammed' => 'muhamad', 'mohd' => 'muhamad', 'abd' => 'abdul', 'abdel' => 'abdul',
@@ -49,7 +49,7 @@ class TfsMatcher
         if ($a === $b) return true;
         // Common names are not "misspellings" of each other (abdul / abduh, salem / saleh)
         if (in_array($a, self::COMMON, true) || in_array($b, self::COMMON, true)) return false;
-        return strlen($a) >= 5 && strlen($b) >= 5 && levenshtein($a, $b) <= 1;
+        return strlen($a) >= 6 && strlen($b) >= 6 && levenshtein($a, $b) <= 1;
     }
 
     /** @return int 0 for no match, otherwise how close it is (100 = same words) */

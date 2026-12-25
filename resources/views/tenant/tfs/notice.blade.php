@@ -22,7 +22,7 @@
             <div>
                 <p class="text-sm font-semibold text-gray-800">1. Customer check</p>
                 <p class="mt-2"><span class="inline-flex px-3 py-1 rounded-lg text-sm font-semibold {{ $scan->badge() }}">{{ $scan->label() }}</span></p>
-                <p class="text-xs text-gray-500 mt-2">{{ $scan->records_checked }} names checked from {{ $scan->clients_checked }} customers ({{ $scan->archived_checked }} archived), including shareholders, signatories and UBOs · {{ $scan->scanned_at->format('d M Y H:i') }}</p>
+                <p class="text-xs text-gray-500 mt-2">{{ $scan->records_checked }} names checked from {{ $scan->clients_checked }} customers ({{ $scan->archived_checked }} archived), including shareholders, signatories and UBOs · {{ $scan->scanned_at->copy()->timezone('Asia/Dubai')->format('d M Y H:i') }}</p>
                 @if($scan->result === 'not_screened')<p class="text-xs text-red-700 mt-1">There are no customers in the portal, so nothing could be checked. Search your own records and upload a screenshot on the survey page.</p>@endif
                 @if($scan->result === 'incomplete')<p class="text-xs text-red-700 mt-1">Some entries in this notice carry no names here. Check the notice itself and upload a screenshot of your search on the survey page.</p>@endif
             </div>
