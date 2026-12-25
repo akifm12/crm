@@ -44,8 +44,10 @@
                 <div>
                     <p class="text-xs uppercase text-gray-400">On the list ({{ $m['ref'] }}, {{ $m['action'] }})</p>
                     <p class="font-semibold text-gray-900">{{ $m['listed'] }}</p>
-                    @if($m['alias'] !== $m['listed'])<p class="text-xs text-gray-600">Matched on: {{ $m['alias'] }}</p>@endif
-                    <p class="text-xs text-gray-500">Exact full name</p>
+                    <p class="text-xs text-gray-600">Matched on the exact full name: <span class="font-semibold">{{ $m['alias'] }}</span></p>
+                    <p class="text-xs text-gray-600">Nationality: {{ implode(', ', $m['listed_nationality'] ?? []) ?: 'not given' }} · Born: {{ collect($m['listed_dob'] ?? [])->map(fn ($d) => strlen($d) === 10 ? \Carbon\Carbon::parse($d)->format('d M Y') : $d)->implode(' or ') ?: 'not given' }}</p>
+                    @if(!empty($m['aliases']))<p class="text-xs text-gray-600 mt-1">Also known as: {{ implode('; ', $m['aliases']) }}</p>@endif
+                    @if(!empty($m['comments']))<p class="text-xs text-gray-500 mt-1">UN comments: {{ $m['comments'] }}</p>@endif
                     @if($m['details'])<details class="text-xs text-gray-600"><summary class="cursor-pointer text-blue-600">Listing details</summary><pre class="whitespace-pre-wrap mt-1">{{ $m['details'] }}</pre></details>@endif
                 </div>
             </div>

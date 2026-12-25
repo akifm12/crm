@@ -27,8 +27,11 @@ th { background: #000; color: #fff; }
 <h2>Matches and decisions</h2>
 <table><tr><th>Our record</th><th>Listed entry</th><th>Decision</th></tr>
 @foreach($scan->matches as $m)
-<tr><td>{{ $m['name'] }}{{ $m['archived'] ? ' (archived)' : '' }}<br><span class="muted">{{ $m['role'] }}, {{ $m['client'] }}</span></td>
-<td>{{ $m['listed'] }} ({{ $m['ref'] }})<br><span class="muted">exact full name: {{ $m['alias'] }}</span></td>
+<tr><td>{{ $m['name'] }}{{ $m['archived'] ? ' (archived)' : '' }}<br><span class="muted">{{ $m['role'] }}, {{ $m['client'] }}<br>Nationality: {{ $m['nationality'] ?: 'not recorded' }}; born: {{ $m['dob'] ?: 'not recorded' }}</span></td>
+<td>{{ $m['listed'] }} ({{ $m['ref'] }})<br><span class="muted">exact full name: {{ $m['alias'] }}<br>
+Nationality: {{ implode(', ', $m['listed_nationality'] ?? []) ?: 'not given' }}; born: {{ implode(' or ', $m['listed_dob'] ?? []) ?: 'not given' }}
+@if(!empty($m['aliases']))<br>Also known as: {{ implode('; ', $m['aliases']) }}@endif
+@if(!empty($m['comments']))<br>UN comments: {{ $m['comments'] }}@endif</span></td>
 <td>{{ $m['decision'] === 'confirmed' ? 'Same party' : ($m['decision'] === 'cleared' ? 'Not the same party' : 'Awaiting review') }}
 @if($m['decision'])<br><span class="muted">{{ $m['comment'] }} ({{ $m['by'] }}, {{ $m['at'] }})</span>@endif</td></tr>
 @endforeach

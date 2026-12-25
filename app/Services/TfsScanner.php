@@ -88,6 +88,9 @@ class TfsScanner
                     'name' => $s['name'], 'role' => $s['role'], 'nationality' => $s['nationality'], 'dob' => $s['dob'],
                     'ref' => $e['ref'], 'listed' => $e['name'], 'alias' => $alias, 'action' => $e['action'],
                     'details' => $e['details'] ?? '',
+                    'listed_dob' => $e['dob'] ?? [], 'listed_nationality' => $e['nationality'] ?? [], 'comments' => $e['comments'] ?? '',
+                    'aliases' => collect($e['names'])->unique(fn ($n) => mb_strtolower($n))
+                        ->reject(fn ($n) => mb_strtolower($n) === mb_strtolower($e['name']))->values()->all(),
                     'decision' => $keep ? ($old['decision'] ?? null) : null,
                     'comment'  => $keep ? ($old['comment'] ?? null) : null,
                     'by'       => $keep ? ($old['by'] ?? null) : null,
