@@ -11,14 +11,14 @@
  *       Read only. Returns state (form | used | unknown), the page text and the
  *       answer options on the form. Clicks nothing.
  *
- *   prepare <url> <answerText> <pdfPath>
- *       Selects the answer and saves a PDF of the filled form. Clicks nothing, so
+ *   prepare <url> <answerText> <pngPath>
+ *       Selects the answer and saves a screenshot of the filled form. Clicks nothing, so
  *       nothing is sent; a person looks at the result before anything is submitted.
  *
- *   submit <url> <answerText> <pdfAfterPath> <pdfBeforePath>
+ *   submit <url> <answerText> <pngAfterPath> <pngBeforePath>
  *       Selects the answer, continues to the review page if there is one, verifies
  *       the answer is what the page now shows (aborts without submitting if not),
- *       saves a "before submit" PDF, submits, then saves the confirmation PDF.
+ *       takes a "before submit" screenshot, submits, then screenshots the confirmation.
  *
  * The last stdout line is always one JSON object. Debug goes to stderr.
  */
@@ -41,6 +41,7 @@ const puppeteer = (() => {
 })();
 
 const CHROME = process.env.TFS_CHROME || '/usr/bin/google-chrome-stable';
+const VIEW = { width: 1366, height: 850, deviceScaleFactor: 1 };   // an ordinary desktop window
 
 function debug(msg, data) {
     process.stderr.write('DEBUG ' + msg + (data ? ': ' + JSON.stringify(data) : '') + '\n');
@@ -60,25 +61,35 @@ async function safeShot(page, name) {
     }
 }
 
-function pdfOptions(file, url, label) {
-    return {
-        path: file,
-        format: 'A4',
-        printBackground: true,
-        displayHeaderFooter: true,
-        headerTemplate: `
-            <div style="font-size:9px;padding:4px 20px;width:100%;box-sizing:border-box;
-                        border-bottom:1px solid #ccc;color:#333;font-family:Arial,sans-serif;">
-                <strong>${label}</strong> &nbsp; TFS Survey URL:
-                <span style="color:#1a56db;word-break:break-all;">${url}</span>
-            </div>`,
-        footerTemplate: `
-            <div style="font-size:8px;padding:4px 20px;width:100%;box-sizing:border-box;
-                        color:#999;font-family:Arial,sans-serif;text-align:center;">
-                Captured by Blue Arrow Portal &mdash; <span class="date"></span>
-            </div>`,
-        margin: { top: '55px', bottom: '35px', left: '10px', right: '10px' },
-    };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/**
+ * Evidence image: the page exactly as the browser shows it on screen (not a print-out),
+ * with a strip on top saying what it is, when it was taken (UAE time) and from where.
+ */
+async function capture(browser, page, file, url, label, answer) {
+    // Let pictures, fonts and any loading overlay settle first
+    await page.waitForFunction(() => Array.from(document.images).every(i => i.complete), { timeout: 15000 }).catch(() => {});
+    await page.evaluate(() => document.fonts ? document.fonts.ready.then(() => true) : true).catch(() => {});
+    await new Promise(r => setTimeout(r, 2000));
+    const shot = await page.screenshot({ fullPage: true, type: 'png', encoding: 'base64' });
+
+    const when = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Dubai', dateStyle: 'medium', timeStyle: 'medium' });
+    const sheet = await browser.newPage();
+    try {
+        await sheet.setViewport({ width: VIEW.width, height: 200, deviceScaleFactor: VIEW.deviceScaleFactor });
+        await sheet.setContent(`<body style="margin:0;font-family:Arial,sans-serif;background:#fff">
+            <div style="background:#111;color:#fff;padding:12px 20px;font-size:14px;line-height:1.5">
+                <div><b>${esc(label)}</b> &nbsp;·&nbsp; ${esc(when)} (UAE time)</div>
+                ${answer ? `<div>Answer chosen: <b>${esc(answer)}</b></div>` : ''}
+                <div style="color:#bbb;font-size:12px;word-break:break-all">${esc(url)}</div>
+                <div style="color:#bbb;font-size:12px">Screenshot taken automatically by Blue Arrow Portal</div>
+            </div>
+            <img src="data:image/png;base64,${shot}" style="display:block;width:${VIEW.width}px"></body>`, { waitUntil: 'load' });
+        await sheet.screenshot({ path: file, fullPage: true, type: 'png' });
+    } finally {
+        await sheet.close();
+    }
 }
 
 async function launch() {
@@ -88,6 +99,7 @@ async function launch() {
         args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-zygote'],
     });
     const page = await browser.newPage();
+    await page.setViewport(VIEW);
     await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
     return { browser, page };
 }
@@ -175,7 +187,22 @@ async function preview(url) {
     }
 }
 
-async function prepare(url, answerText, pdfPath) {
+// Read only: screenshot whatever the link shows. Clicks nothing.
+async function shot(url, imagePath) {
+    const { browser, page } = await launch();
+    try {
+        await page.goto(url, { waitUntil: 'networkidle0', timeout: 45000 });
+        const c = await classify(page);
+        await capture(browser, page, imagePath, url, 'PAGE AS DISPLAYED', null);
+        await browser.close();
+        console.log(JSON.stringify({ success: true, state: c.state }));
+    } catch (err) {
+        await browser.close().catch(() => {});
+        console.log(JSON.stringify({ success: false, message: err.message }));
+    }
+}
+
+async function prepare(url, answerText, imagePath) {
     const { browser, page } = await launch();
     try {
         await page.goto(url, { waitUntil: 'networkidle0', timeout: 45000 });
@@ -200,7 +227,7 @@ async function prepare(url, answerText, pdfPath) {
             return;
         }
 
-        if (pdfPath) await page.pdf(pdfOptions(pdfPath, url, 'FORM FILLED — NOT YET SUBMITTED'));
+        if (imagePath) await capture(browser, page, imagePath, url, 'FORM FILLED, NOT YET SUBMITTED', sel.text);
 
         await browser.close();
         // Nothing was clicked: the form was filled in a throwaway browser and discarded.
@@ -211,7 +238,7 @@ async function prepare(url, answerText, pdfPath) {
     }
 }
 
-async function submit(url, answerText, pdfAfter, pdfBefore) {
+async function submit(url, answerText, shotAfter, shotBefore) {
     const { browser, page } = await launch();
     try {
         await page.goto(url, { waitUntil: 'networkidle0', timeout: 45000 });
@@ -259,7 +286,8 @@ async function submit(url, answerText, pdfAfter, pdfBefore) {
         }
 
         // Evidence 1: exactly what is on screen right before Submit
-        if (pdfBefore) await page.pdf(pdfOptions(pdfBefore, url, 'BEFORE SUBMIT'));
+        // A failed capture here stops before the click: nothing is sent without its evidence
+        if (shotBefore) await capture(browser, page, shotBefore, url, 'BEFORE SUBMIT', sel.text);
 
         const submitClicked = await page.evaluate(() => {
             let btn = document.querySelector('[name="SubmitButton"][value="Submit"]');
@@ -291,12 +319,14 @@ async function submit(url, answerText, pdfAfter, pdfBefore) {
         debug('final page', { success, submitGone, excerpt: finalText.slice(0, 300) });
 
         // Evidence 2: the confirmation page
-        if (pdfAfter) await page.pdf(pdfOptions(pdfAfter, url, 'AFTER SUBMIT'));
+        // The answer has already gone: a failed capture must not be reported as a failed submission
+        if (shotAfter) await capture(browser, page, shotAfter, url, 'AFTER SUBMIT', sel.text)
+            .catch(e => debug('after-submit capture failed', { error: e.message }));
 
         await browser.close();
         console.log(JSON.stringify({
             success,
-            message:       success ? 'Submitted successfully' : 'Unexpected response — check the evidence PDF',
+            message:       success ? 'Submitted successfully' : 'Unexpected response — check the screenshot',
             selected_text: sel.text,
         }));
 
@@ -310,8 +340,9 @@ async function submit(url, answerText, pdfAfter, pdfBefore) {
     const [,, mode, ...args] = process.argv;
 
     if (mode === 'preview' && args[0])                  return preview(args[0]);
+    if (mode === 'shot'    && args[0] && args[1])       return shot(args[0], args[1]);
     if (mode === 'prepare' && args[0] && args[1])       return prepare(args[0], args[1], args[2]);
     if (mode === 'submit'  && args[0] && args[1])       return submit(args[0], args[1], args[2], args[3]);
 
-    console.log(JSON.stringify({ success: false, message: 'Usage: tfs-submit.cjs preview <url> | prepare <url> <answerText> <pdf> | submit <url> <answerText> <pdfAfter> <pdfBefore>' }));
+    console.log(JSON.stringify({ success: false, message: 'Usage: tfs-submit.cjs preview <url> | prepare <url> <answerText> <png> | shot <url> <png> | submit <url> <answerText> <pngAfter> <pngBefore>' }));
 })();

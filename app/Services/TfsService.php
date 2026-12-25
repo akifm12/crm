@@ -75,7 +75,7 @@ class TfsService
     public function prepare(string $tfsUrl, string $answerText): array
     {
         $snapshotDir = $this->snapshotDir();
-        $name = 'tfs-' . uniqid() . '-prepared.pdf';
+        $name = 'tfs-' . uniqid() . '-prepared.png';
 
         $result = $this->runScript(['prepare', $tfsUrl, $answerText, $snapshotDir . '/' . $name]);
 
@@ -97,7 +97,7 @@ class TfsService
 
     /**
      * Answer and submit a single TFS link with the exact answer text a person approved,
-     * saving "before submit" and "after submit" PDF evidence. The script refuses (and
+     * saving "before submit" and "after submit" screenshots. The script refuses (and
      * submits nothing) unless that text selects exactly one option and the page still
      * shows it right before the final click.
      *
@@ -108,8 +108,8 @@ class TfsService
         $snapshotDir = $this->snapshotDir();
 
         $id          = uniqid();
-        $afterName   = "tfs-{$id}.pdf";
-        $beforeName  = "tfs-{$id}-before.pdf";
+        $afterName   = "tfs-{$id}.png";
+        $beforeName  = "tfs-{$id}-before.png";
         $afterPath   = $snapshotDir . '/' . $afterName;
         $beforePath  = $snapshotDir . '/' . $beforeName;
 
