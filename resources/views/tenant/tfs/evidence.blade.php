@@ -21,13 +21,14 @@ th { background: #000; color: #fff; }
 <tr><td style="width:25%">Checked on</td><td>{{ $scan->scanned_at->copy()->timezone('Asia/Dubai')->format('d M Y H:i') }} (UAE time)</td></tr>
 <tr><td>Customers checked</td><td>{{ $scan->clients_checked }} (including {{ $scan->archived_checked }} archived)</td></tr>
 <tr><td>Names checked</td><td>{{ $scan->records_checked }} (customers, shareholders, signatories and UBOs)</td></tr>
+<tr><td>Method</td><td>Exact full-name search against every name and alias below. Capitals, punctuation, word order and company legal-form endings are ignored.</td></tr>
 </table>
 @if($scan->matches)
 <h2>Matches and decisions</h2>
 <table><tr><th>Our record</th><th>Listed entry</th><th>Decision</th></tr>
 @foreach($scan->matches as $m)
 <tr><td>{{ $m['name'] }}{{ $m['archived'] ? ' (archived)' : '' }}<br><span class="muted">{{ $m['role'] }}, {{ $m['client'] }}</span></td>
-<td>{{ $m['listed'] }} ({{ $m['ref'] }})<br><span class="muted">matched on {{ $m['alias'] }}, {{ $m['score'] }}%</span></td>
+<td>{{ $m['listed'] }} ({{ $m['ref'] }})<br><span class="muted">exact full name: {{ $m['alias'] }}</span></td>
 <td>{{ $m['decision'] === 'confirmed' ? 'Same party' : ($m['decision'] === 'cleared' ? 'Not the same party' : 'Awaiting review') }}
 @if($m['decision'])<br><span class="muted">{{ $m['comment'] }} ({{ $m['by'] }}, {{ $m['at'] }})</span>@endif</td></tr>
 @endforeach

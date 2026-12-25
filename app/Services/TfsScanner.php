@@ -65,7 +65,10 @@ class TfsScanner
         foreach ($notice->entries as $e) {
             if (empty($e['names'])) { $blank++; continue; }
             $names = [];
-            foreach ($e['names'] as $name) $names[$name] = TfsMatcher::tokens($name);
+            foreach ($e['names'] as $name) {
+                $key = TfsMatcher::key($name);
+                if ($key !== '') $names[$key] ??= $name;
+            }
             $listed[] = [$e, $names, sha1(json_encode($e['names']))];
         }
 
@@ -73,19 +76,14 @@ class TfsScanner
         $matches = [];
         foreach ($subjects as $s) {
             foreach ($listed as [$e, $names, $hash]) {
-                $best = 0;
-                $alias = null;
-                foreach ($names as $name => $tokens) {
-                    $score = TfsMatcher::score($s['tokens'], $tokens);
-                    if ($score > $best) [$best, $alias] = [$score, (string) $name];
-                }
-                if (!$best) continue;
+                $alias = $names[$s['match']] ?? null;
+                if ($alias === null) continue;
 
                 $key  = sha1($s['client_id'] . '|' . mb_strtolower($s['name']) . '|' . $e['ref']);
                 $old  = $earlier->get($key);
                 $keep = $old && ($old['names_hash'] ?? null) === $hash;   // the listing changed → decide again
                 $matches[] = [
-                    'key' => $key, 'score' => $best, 'names_hash' => $hash,
+                    'key' => $key, 'names_hash' => $hash,
                     'client_id' => $s['client_id'], 'client' => $s['client'], 'archived' => $s['archived'],
                     'name' => $s['name'], 'role' => $s['role'], 'nationality' => $s['nationality'], 'dob' => $s['dob'],
                     'ref' => $e['ref'], 'listed' => $e['name'], 'alias' => $alias, 'action' => $e['action'],
@@ -97,8 +95,6 @@ class TfsScanner
                 ];
             }
         }
-        usort($matches, fn ($a, $b) => $b['score'] <=> $a['score']);
-
         $scan->fill([
             'matches'          => $matches,
             'clients_checked'  => $clients,
@@ -170,7 +166,7 @@ class TfsScanner
                 foreach (array_filter([$s['name'], $r === $c ? $c->name_arabic : null]) as $name) {
                     $out[] = [
                         'client_id' => $c->id, 'client' => $top, 'archived' => (bool) $c->deleted_at,
-                        'name' => $name, 'role' => $s['role'], 'tokens' => TfsMatcher::tokens($name),
+                        'name' => $name, 'role' => $s['role'], 'match' => TfsMatcher::key($name),
                         'nationality' => $r === $c && $s['kind'] === 'entity' ? $c->country_of_incorporation : ($r->nationality ?? null),
                         'dob' => ($r->dob ?? null) ? \Carbon\Carbon::parse($r->dob)->format('d M Y') : null,
                     ];

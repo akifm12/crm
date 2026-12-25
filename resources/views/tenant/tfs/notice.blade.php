@@ -45,7 +45,7 @@
                     <p class="text-xs uppercase text-gray-400">On the list ({{ $m['ref'] }}, {{ $m['action'] }})</p>
                     <p class="font-semibold text-gray-900">{{ $m['listed'] }}</p>
                     @if($m['alias'] !== $m['listed'])<p class="text-xs text-gray-600">Matched on: {{ $m['alias'] }}</p>@endif
-                    <p class="text-xs text-gray-500">Name closeness {{ $m['score'] }}%</p>
+                    <p class="text-xs text-gray-500">Exact full name</p>
                     @if($m['details'])<details class="text-xs text-gray-600"><summary class="cursor-pointer text-blue-600">Listing details</summary><pre class="whitespace-pre-wrap mt-1">{{ $m['details'] }}</pre></details>@endif
                 </div>
             </div>
