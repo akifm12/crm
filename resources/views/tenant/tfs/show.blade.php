@@ -76,6 +76,14 @@
     }
     </script>
     <div class="space-y-4">
+        @if($scan = $submission->scan())
+        <div class="bg-white rounded-xl border border-gray-200 p-4">
+            <p class="text-sm font-semibold text-gray-800">Customer check</p>
+            <p class="my-2"><span class="inline-flex px-2 py-0.5 rounded text-xs font-medium {{ $scan->badge() }}">{{ $scan->label() }}</span></p>
+            <a href="{{ route('tenant.tfs.notice', [$tenant->slug, $submission->tfs_notice_id]) }}" class="text-xs text-blue-600 hover:underline">View the check and evidence PDF →</a>
+            @if($scan->isSettled())<p class="text-xs text-gray-400 mt-2">No search screenshot is needed.</p>@endif
+        </div>
+        @endif
         @foreach($slots as $type => [$label, $hint, $path])
         <div class="bg-white rounded-xl border border-gray-200 p-4">
             <p class="text-sm font-semibold text-gray-800">{{ $label }}</p>

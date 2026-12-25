@@ -320,7 +320,7 @@ class ReportController extends Controller
         ])->render();
     }
 
-    private function htmlToPdfFile(string $html): string
+    public function htmlToPdfFile(string $html): string
     {
         if (!is_dir(storage_path('app/tmp'))) mkdir(storage_path('app/tmp'), 0755, true);
         $path = storage_path('app/tmp/page_' . uniqid('', true) . '.pdf');

@@ -90,6 +90,11 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureAdminUser::class])->group(
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // ── Tools → Sentinel (Sentinel AML administration) ────────────────────
+    Route::prefix('tfs-admin')->name('tfs-admin.')->controller(\App\Http\Controllers\Admin\TfsAdminController::class)->group(function () {
+        Route::get('/',                  'index')->name('index');
+        Route::post('/sync',             'sync')->name('sync');
+        Route::get('/{notice}',          'show')->name('show');
+    });
     Route::prefix('sentinel-admin')->name('sentinel-admin.')->controller(\App\Http\Controllers\Admin\SentinelAdminController::class)->group(function () {
         Route::get('/',                                 'index')->name('index');
         Route::post('/companies',                       'storeCompany')->name('companies.store');
@@ -393,6 +398,10 @@ Route::prefix('{slug}')
         // ── TFS Submissions ───────────────────────────────────────────────────
         Route::get('/tfs',                                  [TfsController::class, 'index'])->name('tfs.index');
         Route::get('/tfs/create',                           [TfsController::class, 'create'])->name('tfs.create');
+        Route::get('/tfs/notices/{notice}',                 [TfsController::class, 'notice'])->name('tfs.notice');
+        Route::post('/tfs/notices/{notice}/rescan',         [TfsController::class, 'rescan'])->name('tfs.notice.rescan');
+        Route::post('/tfs/notices/{notice}/decide',         [TfsController::class, 'decide'])->name('tfs.notice.decide');
+        Route::get('/tfs/notices/{notice}/evidence',        [TfsController::class, 'evidence'])->name('tfs.notice.evidence');
         Route::post('/tfs',                                 [TfsController::class, 'store'])->name('tfs.store');
         Route::get('/tfs/{submission}',                     [TfsController::class, 'show'])->name('tfs.show');
         Route::post('/tfs/{submission}/load',   [TfsController::class, 'load'])->name('tfs.load');

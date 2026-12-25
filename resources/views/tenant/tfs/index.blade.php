@@ -12,6 +12,29 @@
 <div class="bg-red-50 border border-red-200 rounded-xl p-4 mb-5 text-sm text-red-800">{{ session('error') }}</div>
 @endif
 
+<div class="bg-white rounded-xl border border-gray-200 overflow-x-auto mb-8">
+    <div class="px-4 py-3 border-b border-gray-100 text-sm font-semibold text-gray-700">List change notices (checked against your customers automatically)</div>
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 border-b border-gray-200 text-gray-600">
+            <tr><th class="text-left px-4 py-3">Date</th><th class="text-left px-4 py-3">Notice</th><th class="text-left px-4 py-3">Customer check</th><th class="text-left px-4 py-3">Survey</th></tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+            @forelse($notices as $n)
+            @php $scan = $scans[$n->id]; $sub = $filed->get($n->id); @endphp
+            <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">{{ $n->notice_date?->format('d M Y') }}</td>
+                <td class="px-4 py-3"><a href="{{ route('tenant.tfs.notice', [$tenant->slug, $n->id]) }}" class="text-blue-600 hover:underline">{{ Str::limit($n->title, 80) }}</a></td>
+                <td class="px-4 py-3"><span class="inline-flex px-2 py-0.5 rounded text-xs font-medium {{ $scan->badge() }}">{{ $scan->label() }}</span></td>
+                <td class="px-4 py-3 text-xs text-gray-600">{{ !$sub ? 'Not started' : ($sub->status === 'submitted' ? 'Complete' : ($sub->survey_evidence_path ? 'Filed, check missing' : 'Link saved, not filed')) }}</td>
+            </tr>
+            @empty
+            <tr><td colspan="4" class="px-4 py-8 text-center text-gray-500">No notices yet.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+</div>
+
+<p class="text-sm font-semibold text-gray-700 mb-2">Surveys without a notice</p>
 <div class="flex items-center justify-between mb-6">
     <div></div>
     <a href="{{ route('tenant.tfs.create', $tenant->slug) }}"

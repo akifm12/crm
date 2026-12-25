@@ -17,3 +17,6 @@ Schedule::command('monitoring:run')->dailyAt('02:00');
 
 // ── Sentinel: Blue Arrow's review decisions → tenants' screening history ─────
 Schedule::command('sentinel:sync')->everyTenMinutes()->withoutOverlapping();
+
+// ── TFS: list notices → every tenant's customers ─────────────────────────────
+Schedule::command('tfs:sync')->everyTenMinutes()->withoutOverlapping();
