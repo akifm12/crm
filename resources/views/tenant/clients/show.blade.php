@@ -493,7 +493,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
             <div class="px-5 py-4 bg-gray-50 border-b border-gray-100">
                 <p class="text-xs font-semibold text-gray-500 mb-3">Add transaction</p>
                 <form method="POST" action="{{ route('tenant.clients.transactions.store', [$tenant->slug, $client->id]) }}"
-                      class="grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
+                      class="grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
                     @csrf
                     <div>
                         <label class="block text-xs font-medium text-gray-600 mb-1">Date <span class="text-red-500">*</span></label>
@@ -520,13 +520,25 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                             @endforeach
                         </select>
                     </div>
+                    @unless(\App\Support\ClientWorkflow::enabled($tenant))
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Mode of payment <span class="text-red-500">*</span></label>
+                        <select name="payment_method" required
+                                class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                            <option value="">— Select —</option>
+                            @foreach(\App\Models\ClientTransaction::PAYMENT_METHODS as $pmKey => $pmLabel)
+                            <option value="{{ $pmKey }}" @selected(old('payment_method') === $pmKey)>{{ $pmLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @endunless
                     <div>
                         <button type="submit"
                                 class="w-full py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
                             Add
                         </button>
                     </div>
-                    <div class="col-span-2 md:col-span-5">
+                    <div class="col-span-2 md:col-span-6">
                         <input type="text" name="notes" placeholder="Notes (optional)"
                                class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
@@ -543,6 +555,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                             <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Date</th>
                             <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Invoice #</th>
                             <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Type</th>
+                            <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Payment</th>
                             <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Amount (AED)</th>
                             <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Notes</th>
                             <th class="px-5 py-3"></th>
@@ -562,13 +575,14 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                                 @else —
                                 @endif
                             </td>
+                            <td class="px-5 py-3 text-gray-600 text-xs whitespace-nowrap">{{ $txn->paymentLabel() ?? '—' }}</td>
                             <td class="px-5 py-3 text-right font-semibold text-gray-800">
                                 {{ $txn->invoice_amount ? 'AED '.number_format($txn->invoice_amount, 2) : '—' }}
                             </td>
                             <td class="px-5 py-3 text-gray-500 text-xs">{{ $txn->notes ?? '' }}</td>
                             <td class="px-5 py-3 text-right">
                                 <div class="flex items-center justify-end gap-3">
-                                    @if(($txn->invoice_amount ?? 0) >= 55000 && ! \App\Support\ClientWorkflow::enabled($tenant))
+                                    @if($txn->needsDpmsr() && ! \App\Support\ClientWorkflow::enabled($tenant))
                                     <a href="{{ route('tenant.goaml.create', $tenant->slug) }}?client={{ $client->id }}&invoice={{ urlencode($txn->invoice_number ?? '') }}&amount={{ $txn->invoice_amount }}&date={{ $txn->visit_date?->format('Y-m-d') }}&type={{ $txn->transaction_type }}"
                                        class="text-xs px-2 py-1 rounded bg-green-600 text-white hover:bg-green-700 whitespace-nowrap">
                                         File DPMSR
@@ -593,7 +607,7 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                     </tbody>
                     <tfoot class="bg-gray-50">
                         <tr>
-                            <td colspan="3" class="px-5 py-3 text-xs font-semibold text-gray-500">Total</td>
+                            <td colspan="4" class="px-5 py-3 text-xs font-semibold text-gray-500">Total</td>
                             <td class="px-5 py-3 text-right font-bold text-gray-800">
                                 AED {{ number_format($client->transactions->sum('invoice_amount'), 2) }}
                             </td>

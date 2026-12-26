@@ -51,7 +51,7 @@
         <table class="w-full text-sm">
             <thead>
                 <tr class="border-b border-gray-100 text-left text-xs font-semibold text-gray-500 uppercase">
-                    <th class="px-4 py-3">Date</th><th class="px-4 py-3">Client</th><th class="px-4 py-3">Type</th>
+                    <th class="px-4 py-3">Date</th><th class="px-4 py-3">Client</th><th class="px-4 py-3">Type</th><th class="px-4 py-3">Payment</th>
                     <th class="px-4 py-3">Invoice no.</th><th class="px-4 py-3 text-right">Amount</th><th class="px-4 py-3">Notes</th>
                 </tr>
             </thead>
@@ -66,12 +66,13 @@
                         @else — @endif
                     </td>
                     <td class="px-4 py-2.5">{{ $t->transaction_type ? ($typeLabels[$t->transaction_type] ?? ucfirst($t->transaction_type)) : '—' }}</td>
+                    <td class="px-4 py-2.5 whitespace-nowrap">{{ $t->paymentLabel() ?? '—' }}</td>
                     <td class="px-4 py-2.5">{{ $t->invoice_number ?: '—' }}</td>
                     <td class="px-4 py-2.5 text-right tabular-nums">{{ $t->invoice_amount !== null ? number_format($t->invoice_amount, 2) : '—' }}</td>
                     <td class="px-4 py-2.5 text-gray-500 max-w-xs truncate">{{ $t->notes }}</td>
                 </tr>
                 @empty
-                <tr><td colspan="6" class="px-4 py-8 text-center text-gray-400">No transactions match.</td></tr>
+                <tr><td colspan="7" class="px-4 py-8 text-center text-gray-400">No transactions match.</td></tr>
                 @endforelse
             </tbody>
         </table>

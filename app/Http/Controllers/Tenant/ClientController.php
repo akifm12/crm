@@ -475,20 +475,28 @@ PROMPT;
         $tenant = app('tenant');
         abort_if($client->tenant_id !== $tenant->id, 404);
 
-        $request->validate(['visit_date' => 'required|date']);
+        $dpmsrApplies = ! \App\Support\ClientWorkflow::enabled($tenant);
 
-        \App\Models\ClientTransaction::create([
+        $request->validate([
+            'visit_date'     => 'required|date',
+            'payment_method' => [$dpmsrApplies ? 'required' : 'nullable',
+                                 \Illuminate\Validation\Rule::in(array_keys(\App\Models\ClientTransaction::PAYMENT_METHODS))],
+        ]);
+
+        $transaction = \App\Models\ClientTransaction::create([
             'bullion_client_id' => $client->id,
             'tenant_id'         => $tenant->id,
             'visit_date'        => $request->visit_date,
             'invoice_number'    => $request->invoice_number,
             'invoice_amount'    => $request->invoice_amount,
             'transaction_type'  => $request->transaction_type,
+            'payment_method'    => $request->payment_method,
             'notes'             => $request->notes,
             'created_by'        => auth()->id(),
         ]);
 
-        return redirect(route('tenant.clients.show', [$tenant->slug, $client->id]) . '?tab=transactions')->with('success', 'Transaction added.');
+        return redirect(route('tenant.clients.show', [$tenant->slug, $client->id]) . '?tab=transactions')->with('success', 'Transaction added.' . ($dpmsrApplies && $transaction->needsDpmsr()
+            ? ' A DPMSR is required: use the File DPMSR button on this transaction.' : ''));
     }
 
     public function deleteTransaction(Request $request, string $slug, BullionClient $client, \App\Models\ClientTransaction $transaction)

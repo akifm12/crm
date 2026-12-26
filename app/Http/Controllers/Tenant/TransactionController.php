@@ -66,12 +66,13 @@ class TransactionController extends Controller
             $out = fopen('php://output', 'w');
             // Cells starting with = + - @ would run as formulas in Excel; prefix them.
             $safe = fn ($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v;
-            fputcsv($out, ['Date', 'Client', 'Type', 'Invoice no.', 'Amount', 'Notes']);
+            fputcsv($out, ['Date', 'Client', 'Type', 'Payment', 'Invoice no.', 'Amount', 'Notes']);
             foreach ($rows as $t) {
                 fputcsv($out, [
                     $t->visit_date?->format('Y-m-d'),
                     $safe($t->client?->displayName()),
                     $safe($t->transaction_type),
+                    $t->paymentLabel(),
                     $safe($t->invoice_number),
                     $t->invoice_amount,
                     $safe($t->notes),
