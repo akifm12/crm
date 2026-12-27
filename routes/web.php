@@ -60,6 +60,9 @@ Route::get('/guide/{topic}',                 [GuideController::class, 'show'])
 Route::get('/sentinel',                    [SentinelController::class, 'show'])->name('sentinel');
 Route::post('/sentinel/trial',               [SentinelController::class, 'trial'])->middleware('throttle:5,10')->name('sentinel.trial');
 Route::post('/sentinel/enquire',             [SentinelController::class, 'enquire'])->middleware('throttle:5,10')->name('sentinel.enquire');
+Route::view('/sentinel/privacy',              'public.sentinel-privacy')->name('sentinel.privacy');
+Route::view('/sentinel/delete-request',       'public.sentinel-delete-request')->name('sentinel.delete-request');
+Route::post('/sentinel/delete-request',       [SentinelController::class, 'deleteRequest'])->middleware('throttle:5,10')->name('sentinel.delete-request.store');
 Route::get('/verify/certificate/{training}',  [CertificateVerifyController::class, 'show'])->name('certificate.verify');
 Route::get('/certificates/{token}',           [PublicCertificateController::class, 'show'])->name('certificate.public.show');
 Route::get('/certificates/{token}/download',  [PublicCertificateController::class, 'download'])->name('certificate.public.download');

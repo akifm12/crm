@@ -155,6 +155,37 @@ class SentinelController extends Controller
         return $this->back('enquiry', 'ok', 'Thanks, we have your request. We\'ll be in touch within one business day.');
     }
 
+    /** Account / data deletion request. Sentinel saves it and emails the team. */
+    public function deleteRequest(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name'          => ['required', 'string', 'max:200'],
+            'email'         => ['required', 'email', 'max:200'],
+            'company'       => ['required', 'string', 'max:200'],
+            'deletion_type' => ['required', 'in:full_account,subscription,personal_data,mobile_data'],
+            'reason'        => ['nullable', 'string', 'max:200'],
+            'notes'         => ['nullable', 'string', 'max:5000'],
+            'confirm'       => ['accepted'],
+        ]);
+
+        try {
+            $res = Http::timeout(20)
+                ->withHeaders(['X-Forwarded-For' => $request->ip()])
+                ->post(self::API . '/auth/delete-request', collect($data)->except('confirm')->all());
+        } catch (\Throwable $e) {
+            Log::error('Sentinel deletion request failed: ' . $e->getMessage());
+            $res = null;
+        }
+
+        // Only confirm what Sentinel actually saved
+        if (! $res?->successful() || ! $res->json('reference')) {
+            return back()->withInput()->with('deletion_error',
+                'We could not submit your request. Please try again, or email compliance@bluearrow.ae.');
+        }
+
+        return redirect()->route('sentinel.delete-request')->with('deletion_reference', $res->json('reference'));
+    }
+
     private function back(string $form, string $status, string $message): RedirectResponse
     {
         return redirect()->to(route('sentinel') . ($form === 'trial' ? '#try-free' : '#enquire'))

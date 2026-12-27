@@ -344,7 +344,7 @@
                         </div>
                     </div>
                     <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold px-6 py-3 rounded-xl">Get 5 free screenings</button>
-                    <p class="text-xs text-gray-500 text-center">By signing up you agree to our <a href="https://sentinel.bluearrow.ae/privacy.html" class="underline">Sentinel privacy policy</a>.</p>
+                    <p class="text-xs text-gray-500 text-center">By signing up you agree to our <a href="{{ route('sentinel.privacy') }}" class="underline">Sentinel privacy policy</a>.</p>
                 </form>
             @endif
         </div>
