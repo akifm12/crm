@@ -17,7 +17,9 @@ class TenantDocumentController extends Controller
     public function companyIndex()
     {
         $tenant    = app('tenant');
+        // Files that only belong to the KYC pack are managed on that page
         $documents = TenantDocument::where('tenant_id', $tenant->id)
+            ->whereNotIn('document_type', \App\Support\KycPack::ownTypes())
             ->with('uploader')
             ->orderBy('document_type')
             ->get();

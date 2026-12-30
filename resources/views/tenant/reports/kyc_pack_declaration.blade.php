@@ -47,7 +47,7 @@
     <tr><td class="k">Date of birth</td><td>{{ $owner->birthdate?->format('d F Y') }}</td></tr>
     <tr><td class="k">Passport number</td><td>{{ $owner->passport }}</td></tr>
     <tr><td class="k">Passport expiry</td><td>{{ $owner->passport_expiry?->format('d F Y') }}</td></tr>
-    <tr><td class="k">Relationship to the company</td><td>Shareholder{{ $owner->ownership_percentage !== null ? ' holding '.rtrim(rtrim(number_format((float) $owner->ownership_percentage, 2), '0'), '.').'%' : '' }}</td></tr>
+    <tr><td class="k">Relationship to the company</td><td>Owner / shareholder{{ $owner->ownership_percentage !== null ? ' holding '.rtrim(rtrim(number_format((float) $owner->ownership_percentage, 2), '0'), '.').'%' : '' }}</td></tr>
 </table>
 @else
 <table>
@@ -55,13 +55,13 @@
     <tr><td class="k">Trade licence number</td><td>{{ $company['licence'] }}</td></tr>
     <tr><td class="k">Licensing authority</td><td>{{ $company['authority'] }}</td></tr>
     <tr><td class="k">Registered address</td><td>{{ $company['address'] }}</td></tr>
-    <tr><td class="k">Tax registration number</td><td>{{ $company['trn'] }}</td></tr>
+    @if($company['trn'])<tr><td class="k">Tax registration number</td><td>{{ $company['trn'] }}</td></tr>@endif
 </table>
 @endif
 
 @if($type === 'decl_sof')
     <p>I declare that the funds used by the company in its business come from the sources marked below.</p>
-    @foreach(['Revenue from the company’s trading or services', 'Capital contributed by the shareholders', 'Loans from shareholders or related parties', 'Bank or other financial institution facilities', 'Proceeds from the sale of company assets'] as $option)
+    @foreach(['Revenue from the company’s trading or services', 'Capital contributed by the owners or shareholders', 'Loans from owners, shareholders or related parties', 'Bank or other financial institution facilities', 'Proceeds from the sale of company assets'] as $option)
         <div class="opt"><span class="box"></span>{{ $option }}</div>
     @endforeach
     <div class="opt"><span class="box"></span>Other (describe below)</div>
@@ -72,7 +72,7 @@
     <p>I confirm that these funds are derived from lawful activities and are not connected with money laundering, terrorist financing, proliferation financing, sanctions evasion, tax evasion or any other offence.</p>
 
 @elseif($type === 'decl_ubo')
-    <p>I declare that the following natural persons ultimately own or control the company, directly or indirectly, through 25% or more of the shares or voting rights, or otherwise exercise control over it.</p>
+    <p>I declare that the following natural persons ultimately own or control the company, directly or indirectly, through 25% or more of the ownership or voting rights, or otherwise exercise control over it. Where no natural person meets this test, the person holding the position of senior managing official is listed.</p>
     <table>
         <tr><th>Full name</th><th>Nationality</th><th>Passport number</th><th>Ownership %</th><th>Direct / indirect</th></tr>
         @forelse($ubos as $u)
@@ -82,7 +82,7 @@
             <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
         @endforelse
     </table>
-    <p>I confirm that no other person owns or controls 25% or more of the company, that no shares are held by nominees on behalf of an undisclosed person, and that the company will report any change in ownership or control.</p>
+    <p>I confirm that no other person owns or controls 25% or more of the company, that no ownership interest is held by nominees on behalf of an undisclosed person, and that the company will report any change in ownership or control.</p>
 
 @elseif($type === 'decl_wealth')
     <p>I declare that my personal wealth, including any capital I have put into the company, comes from the sources marked below.</p>

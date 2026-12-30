@@ -134,6 +134,8 @@
                    class="nav-sub {{ request()->routeIs('tenant.docs.company') ? 'active' : '' }}">Company docs</a>
                 <a href="{{ route('tenant.docs.clients', $slug) }}"
                    class="nav-sub {{ request()->routeIs('tenant.docs.clients') ? 'active' : '' }}">Client docs</a>
+                <a href="{{ route('tenant.docs.pack', $slug) }}"
+                   class="nav-sub {{ request()->routeIs('tenant.docs.pack*') ? 'active' : '' }}">Our KYC pack</a>
             </div>
         </div>
 

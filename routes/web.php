@@ -370,6 +370,11 @@ Route::prefix('{slug}')
         Route::get('/docs/company/{document}/download',     [TenantDocumentController::class, 'companyDownload'])->name('docs.company.download');
         Route::delete('/docs/company/{document}',           [TenantDocumentController::class, 'companyDelete'])->name('docs.company.delete');
         Route::get('/docs/clients',                         [TenantDocumentController::class, 'clientIndex'])->name('docs.clients');
+        Route::get('/docs/kyc-pack',                        [\App\Http\Controllers\Tenant\KycPackController::class, 'index'])->name('docs.pack');
+        Route::post('/docs/kyc-pack/upload',                [\App\Http\Controllers\Tenant\KycPackController::class, 'upload'])->name('docs.pack.upload');
+        Route::get('/docs/kyc-pack/download',               [\App\Http\Controllers\Tenant\KycPackController::class, 'download'])->name('docs.pack.download');
+        Route::get('/docs/kyc-pack/declaration/{type}',     [\App\Http\Controllers\Tenant\KycPackController::class, 'declaration'])->name('docs.pack.declaration');
+        Route::get('/docs/kyc-pack/held/{id}',              [\App\Http\Controllers\Tenant\KycPackController::class, 'held'])->whereNumber('id')->name('docs.pack.held');
         Route::get('/docs/clients/{document}/download',     [TenantDocumentController::class, 'clientDownload'])->name('docs.client.download');
         Route::delete('/docs/clients/{document}',           [TenantDocumentController::class, 'clientDelete'])->name('docs.client.delete');
         Route::get('/expiry', [\App\Http\Controllers\Tenant\ExpiryController::class, 'index'])->name('expiry');

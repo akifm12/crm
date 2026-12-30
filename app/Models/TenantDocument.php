@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class TenantDocument extends Model
 {
     protected $fillable = [
-        'tenant_id', 'document_type', 'document_label',
+        'tenant_id', 'document_type', 'person_name', 'document_label',
         'file_path', 'file_name', 'mime_type', 'file_size',
         'expiry_date', 'notes', 'uploaded_by',
     ];
