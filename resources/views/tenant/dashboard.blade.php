@@ -147,7 +147,7 @@ $expiryBadge = function($date, bool $missingIsAlert = false) {
         <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Client types</h3>
         @php
         $typeLabels = $sector['client_types'] ?? ['corporate_local'=>'Local','corporate_import'=>'Import','corporate_export'=>'Export','individual'=>'Individual'];
-        $typeColors = ['corporate_foreign'=>'bg-purple-500','corporate_local'=>'bg-blue-500','corporate_import'=>'bg-purple-500','corporate_export'=>'bg-amber-500','individual'=>'bg-gray-400'];
+        $typeColors = ['corporate'=>'bg-blue-500','corporate_foreign'=>'bg-purple-500','corporate_local'=>'bg-blue-500','corporate_import'=>'bg-purple-500','corporate_export'=>'bg-amber-500','individual'=>'bg-gray-400'];
         @endphp
         @if($stats['total'] > 0)
         <div class="space-y-2">
@@ -159,7 +159,7 @@ $expiryBadge = function($date, bool $missingIsAlert = false) {
                     <span class="font-mono text-gray-600">{{ $count }}</span>
                 </div>
                 <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div class="{{ $typeColors[$key] }} h-full rounded-full" style="width:{{ $riskPct($count) }}%"></div>
+                    <div class="{{ $typeColors[$key] ?? 'bg-gray-400' }} h-full rounded-full" style="width:{{ $riskPct($count) }}%"></div>
                 </div>
             </div>
             @endforeach
