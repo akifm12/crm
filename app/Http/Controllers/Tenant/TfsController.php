@@ -73,10 +73,14 @@ class TfsController extends Controller
             ->deleteFileAfterSend();
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $tenant = app('tenant');
-        return view('tenant.tfs.create', compact('tenant'));
+        $tenant  = app('tenant');
+        $notices = TfsNotice::orderByDesc('notice_date')->orderByDesc('id')->limit(30)->get();
+        // Opened from a notice page: that notice. Otherwise the latest one.
+        $selected = (int) $request->query('notice', $notices->first()?->id);
+
+        return view('tenant.tfs.create', compact('tenant', 'notices', 'selected'));
     }
 
     public function store(Request $request)

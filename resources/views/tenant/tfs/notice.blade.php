@@ -86,11 +86,8 @@
             <p class="text-sm text-gray-600">{{ $submission->survey_evidence_path ? 'Survey filed.' : 'Link saved, survey not yet filed.' }}
                 <a href="{{ route('tenant.tfs.show', [$tenant->slug, $submission->id]) }}" class="text-blue-600 hover:underline">Open the survey record →</a></p>
         @else
-            <form method="POST" action="{{ route('tenant.tfs.store', $tenant->slug) }}" class="flex flex-wrap gap-2">
-                @csrf<input type="hidden" name="notice_id" value="{{ $notice->id }}">
-                <input type="url" name="survey_url" required placeholder="Paste your unique survey link from the EOCN email" class="flex-1 min-w-[18rem] border border-gray-300 rounded-lg px-3 py-2 text-sm">
-                <button class="bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg">Save link</button>
-            </form>
+            <p class="text-sm text-gray-600">No survey link saved for this notice yet.
+                <a href="{{ route('tenant.tfs.create', [$tenant->slug, 'notice' => $notice->id]) }}" class="text-blue-600 hover:underline">Add survey link →</a></p>
         @endif
     </div>
 
