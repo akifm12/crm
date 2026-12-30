@@ -200,7 +200,7 @@ class KycPackController extends Controller
     /** Names come from the database and end up as file names inside the zip */
     private function safe(string $name): string
     {
-        $name = trim(preg_replace('~[\\\\/:*?"<>|\x00-\x1F]+~u', ' ', $name), " .");
+        $name = trim(preg_replace(['~[\\\\/:*?"<>|\x00-\x1F]+~u', '~\s+~u'], ' ', $name), " .");
 
         return Str::limit($name ?: 'document', 100, '');
     }

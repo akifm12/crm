@@ -6,6 +6,7 @@ use App\Models\CrmDocument;
 use App\Models\Tenant;
 use App\Models\TenantDocument;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -81,6 +82,11 @@ class KycPack
         $crmDocs = $tenant->crm_client_id
             ? CrmDocument::where('crm_client_id', $tenant->crm_client_id)->orderByDesc('id')->get()
             : collect();
+
+        // A record whose file is gone counts as missing, so it gets uploaded again
+        $onDisk = fn ($d) => Storage::disk('local')->exists($d->file_path);
+        $uploads = $uploads->filter($onDisk)->values();
+        $crmDocs = $crmDocs->filter($onDisk)->values();
 
         $company = [];
         foreach (self::COMPANY as $key => [$label, $crmType]) {
