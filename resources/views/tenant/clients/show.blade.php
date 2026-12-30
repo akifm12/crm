@@ -187,22 +187,13 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
         <div class="flex-1"></div>
 
         {{-- Action links in tab bar --}}
-        <a href="{{ route('tenant.clients.assessment.pdf', [$tenant->slug, $client->id]) }}"
-           x-data="{ busy: false }" @click="busy = true; setTimeout(() => busy = false, 20000)"
-           title="Screening reports and risk assessment in one PDF, with MLRO and senior management sign-off"
-           class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition whitespace-nowrap flex-shrink-0">
-            <span x-text="busy ? 'Preparing…' : 'Screening + Risk PDF'">Screening + Risk PDF</span>
-        </a>
-        <a href="{{ route('tenant.clients.kyc.pdf', [$tenant->slug, $client->id]) }}"
-           class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-50 transition whitespace-nowrap flex-shrink-0">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-            KYC PDF
-        </a>
-        <a href="{{ route('tenant.clients.kyc.docx', [$tenant->slug, $client->id]) }}"
-           class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-800 border border-blue-300 rounded-lg hover:bg-blue-50 transition whitespace-nowrap flex-shrink-0">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-            KYC Word
-        </a>
+        <div class="flex items-center flex-shrink-0 text-xs font-medium text-indigo-700 border border-indigo-200 rounded-lg overflow-hidden whitespace-nowrap">
+            <span class="px-3 py-1.5 bg-indigo-50">KYC document</span>
+            <a href="{{ route('tenant.clients.kyc.pdf', [$tenant->slug, $client->id]) }}"
+               class="px-3 py-1.5 border-l border-indigo-200 hover:bg-indigo-50 transition">PDF</a>
+            <a href="{{ route('tenant.clients.kyc.docx', [$tenant->slug, $client->id]) }}"
+               class="px-3 py-1.5 border-l border-indigo-200 hover:bg-indigo-50 transition">Word</a>
+        </div>
         <a href="{{ route('tenant.goaml.create', $tenant->slug) }}?client={{ $client->id }}"
            class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition whitespace-nowrap flex-shrink-0">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -1154,6 +1145,17 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
 
     {{-- ── RISK & CDD ────────────────────────────────────────────────────────── --}}
     <div x-show="tab==='risk'" x-cloak>
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl px-5 py-4 mb-5">
+            <div>
+                <p class="text-sm font-semibold text-amber-900">Internal file — do not share with the client</p>
+                <p class="text-xs text-amber-800">Screening reports and risk assessment in one PDF, with MLRO and senior management sign-off.</p>
+            </div>
+            <a href="{{ route('tenant.clients.assessment.pdf', [$tenant->slug, $client->id]) }}"
+               x-data="{ busy: false }" @click="busy = true; setTimeout(() => busy = false, 20000)"
+               class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition whitespace-nowrap">
+                <span x-text="busy ? 'Preparing…' : 'Screening + Risk PDF'">Screening + Risk PDF</span>
+            </a>
+        </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
             {{-- Current rating display --}}
@@ -1461,10 +1463,9 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
     @if(\App\Support\ClientWorkflow::enabled($tenant))
     <form method="POST" action="{{ route('tenant.clients.declarations', [$tenant->slug, $client->id]) }}" class="bg-white rounded-xl border border-gray-200 p-5">
         @csrf @method('PATCH')
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="mb-4">
             <h3 class="text-sm font-semibold text-gray-800">{{ \App\Support\CspDeclaration::TITLE }}</h3>
-            <a href="{{ route('tenant.clients.declaration.combined', [$tenant->slug, $client->id]) }}"
-               class="px-4 py-2 text-sm font-semibold text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-50">Download for signature</a>
+            <p class="text-xs text-gray-500 mt-1">The client signs this declaration in the KYC document (PDF or Word, at the top of this page).</p>
         </div>
         <ol class="list-decimal pl-5 space-y-2 text-sm text-gray-600">
             @foreach(\App\Support\CspDeclaration::clauses(! $isCorporate, $tenant->name) as [$heading, $text])
@@ -1490,38 +1491,8 @@ $countryName = fn($code) => $code ? (\App\Models\Country::find($code)?->country_
                         Save declarations
                     </button>
                 </div>
-                <div class="px-5 py-3 bg-blue-50 border-b border-blue-100 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <p class="text-sm font-semibold text-blue-800">Combined declaration (recommended)</p>
-                        <p class="text-xs text-blue-600">
-                            @php $declCount = count($isCorporate ? ($sector['declarations_corporate'] ?? []) : ($sector['declarations_individual'] ?? [])); @endphp
-                            All {{ $declCount }} declarations in one document — single signature
-                        </p>
-                    </div>
-                    <a href="{{ route('tenant.clients.declaration.combined', [$tenant->slug, $client->id]) }}"
-                       class="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        Download combined declaration
-                    </a>
-                </div>
-                <div class="px-5 py-2 border-b border-gray-100">
-                    <p class="text-xs text-gray-400 mb-2">Or download individual declarations:</p>
-                    <div class="flex flex-wrap gap-2">
-                        @php
-                        $declLabels = ['pep'=>'PEP','supply_chain'=>'Supply Chain','cahra'=>'CAHRA','source_of_funds'=>'Source of Funds','sanctions'=>'Sanctions','ubo'=>'UBO','property'=>'Property','beneficial_ownership'=>'Beneficial Ownership','client_funds'=>'Client Funds'];
-                        $activeLinks = $isCorporate
-                            ? ($sector['declarations_corporate'] ?? ['pep','source_of_funds','sanctions','ubo'])
-                            : ($sector['declarations_individual'] ?? ['pep','source_of_funds','sanctions']);
-                        @endphp
-                        @foreach($activeLinks as $dt)
-                        <a href="{{ route('tenant.clients.declaration', [$tenant->slug, $client->id, $dt]) }}"
-                           class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition">
-                            <svg class="w-3 h-3 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                            {{ $declLabels[$dt] ?? $dt }}
-                        </a>
-                        @endforeach
-                    </div>
-                </div>
+                <div class="px-5 py-3 border-b border-gray-100">
+                    <p class="text-xs text-gray-500">The client signs these in the KYC document (PDF or Word, at the top of this page). Tick each one once the signed copy is received.</p>
                 </div>
                 <div class="divide-y divide-gray-100">
                 @php

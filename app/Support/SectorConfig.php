@@ -75,7 +75,7 @@ class SectorConfig
                 'other'           => 'Other',
             ],
             'declarations_corporate' => ['pep','supply_chain','cahra','source_of_funds','sanctions','ubo'],
-            'declarations_individual'=> ['pep','source_of_funds','sanctions','cahra'],
+            'declarations_individual'=> ['pep','source_of_funds','sanctions'],
             'risk_categories'     => ['customer','geographic','product','transaction','channel','supply_chain'],
             'corporate_doc_types' => [
                 ['type'=>'trade_license',      'label'=>'Trade licence',                'has_expiry'=>true],

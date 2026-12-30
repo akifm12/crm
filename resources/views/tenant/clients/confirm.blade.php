@@ -36,7 +36,7 @@
     </div>
     @endif
 
-    {{-- Download declaration --}}
+    {{-- Document for signature --}}
     <div class="bg-white rounded-xl border border-blue-200 p-6 mb-5">
         <div class="flex items-start gap-4">
             <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
@@ -45,25 +45,19 @@
                 </svg>
             </div>
             <div class="flex-1">
-                <p class="text-sm font-bold text-gray-800">Download combined declaration</p>
+                <p class="text-sm font-bold text-gray-800">KYC document for signature</p>
                 <p class="text-xs text-gray-500 mt-0.5">
-                    Pre-filled Word document with client details — print, obtain signature, upload signed copy to client profile.
+                    Pre-filled with the client’s details and declarations — print, obtain signature, upload the signed copy to the client profile.
                 </p>
-                @php
-                    $isCorporate = $client->client_type !== 'individual';
-                    $sector = app('sector');
-                    $declCount = count($isCorporate ? ($sector['declarations_corporate'] ?? []) : ($sector['declarations_individual'] ?? []));
-                @endphp
-                <p class="text-xs text-blue-600 mt-1">{{ $declCount }} declarations · single signature required</p>
             </div>
         </div>
         <div class="mt-4">
-            <a href="{{ route('tenant.clients.declaration.combined', [$tenant->slug, $client->id]) }}"
+            <a href="{{ route('tenant.clients.kyc.pdf', [$tenant->slug, $client->id]) }}"
                class="w-full flex items-center justify-center gap-2 py-3 text-sm font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
-                Download {{ $client->displayName() }}'s declaration
+                Download {{ $client->displayName() }}'s KYC PDF
             </a>
         </div>
     </div>

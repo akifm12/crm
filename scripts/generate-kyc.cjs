@@ -335,6 +335,7 @@ const body     = [];
 const sector   = (d.sector || 'gold').toLowerCase();
 const isGold   = sector === 'gold' || sector === 'bullion' || sector === 'precious_metals';
 const isCsp    = sector === 'company_services';
+const isRealEstate = sector === 'real_estate';
 
 // Sanctions lists
 const sanctionsList = [
@@ -737,8 +738,28 @@ if (isCorp) {
     body.push(...declarationBlock(`${isGold ? 5 : 4}. Ultimate Beneficial Ownership (UBO) Declaration`, uboText));
 }
 
+// Property transaction (real estate only)
+if (isRealEstate) {
+    const clauses = isCorp ? [
+        `The Client confirms that the purpose of this real estate transaction is as declared to ${d.tenant_name} and is for lawful purposes only.`,
+        `The Client confirms that all funds used for this transaction originate from legitimate and lawful sources and are not proceeds of any criminal activity.`,
+        `The Client confirms that it is the beneficial owner of the funds being used, or has clearly disclosed the true source and beneficial owner of the funds to ${d.tenant_name}.`,
+        `The Client confirms that the property is not intended to be used for any unlawful purpose.`,
+        `The Client confirms compliance with all applicable UAE real estate regulations including RERA requirements and Law No. 7 of 2006 concerning Real Property Registration in the Emirate of Dubai.`,
+        `I / We undertake to notify ${d.tenant_name}'s MLRO immediately of any change in transaction purpose, ownership, or funding source.`,
+    ] : [
+        `I confirm that the purpose of this real estate transaction is as declared to ${d.tenant_name} and is for lawful purposes only.`,
+        `I confirm that the funds used for this transaction originate from legitimate and lawful sources and are not proceeds of any criminal activity.`,
+        `I confirm that I am the beneficial owner of the funds being used in this transaction, or I have clearly disclosed the source and owner of the funds to ${d.tenant_name}.`,
+        `I confirm that the property being purchased/sold is not intended to be used for any unlawful purpose including money laundering or terrorist financing.`,
+        `I undertake to notify ${d.tenant_name} immediately of any change in the purpose of the transaction or the source of funds.`,
+    ];
+    body.push(...subHeading(`${isCorp ? 5 : 4}. Real Estate Transaction Declaration`));
+    clauses.forEach(text => body.push(para(run(text, { size: hp(10) }), { spacing: { after: pt(6) } })));
+}
+
 // Final Declaration: General Undertaking
-const finalNum = isCorp ? (isGold ? 6 : 5) : 4;
+const finalNum = (isCorp ? (isGold ? 6 : 5) : 4) + (isRealEstate ? 1 : 0);
 const generalText = `The undersigned confirms that all information provided in this Client Due Diligence Pack is true, complete, and accurate to the best of their knowledge and belief as of the date of signing. The undersigned acknowledges that ${d.tenant_name} is required by law to collect and verify this information for the purposes of AML/CFT compliance under UAE Federal Decree-Law No. 10 of 2025 and its implementing regulations. The undersigned undertakes to promptly notify ${d.tenant_name} of any material changes to the information provided herein, including changes in ownership structure, business activity, address, source of funds, or any other information that may affect the risk profile of this relationship.`;
 
 body.push(...declarationBlock(`${finalNum}. General Undertaking`, generalText));

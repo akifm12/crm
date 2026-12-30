@@ -155,7 +155,8 @@ class RiskFactors
         'factors'  => [
             ['supply_chain_cahra',  'CAHRA exposure (Conflict-Affected & High-Risk Areas)',
                 [1 => 'No CAHRA exposure — declared and verified', 2 => 'Possible CAHRA links — needs monitoring', 3 => 'CAHRA exposure confirmed or suspected'],
-                $client->decl_cahra ? 1 : 2
+                // gold individuals sell personally owned gold and sign no CAHRA declaration
+                $client->decl_cahra || ($client->client_type === 'individual' && $client->tenant?->business_type === 'gold') ? 1 : 2
             ],
             ['supply_chain_source', 'Gold / precious metal sourcing',
                 [1 => 'UAE licensed supplier — documented supply chain', 2 => 'Mixed or partially documented supply chain', 3 => 'Undocumented, unknown, or high-risk origin'],
