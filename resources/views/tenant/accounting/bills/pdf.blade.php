@@ -19,12 +19,12 @@
     <p><strong>Status:</strong> {{ $bill->status }} &nbsp; <strong>Ref:</strong> {{ $bill->vendor_ref ?: '—' }}</p>
     <table>
         <thead>
-            <tr><th>Account</th><th>Description</th><th class="right">Qty</th><th class="right">Price</th><th class="right">VAT</th><th class="right">Total</th></tr>
+            <tr><th>Category</th><th>Description</th><th class="right">Qty</th><th class="right">Price</th><th class="right">VAT</th><th class="right">Total</th></tr>
         </thead>
         <tbody>
             @foreach($lines as $line)
             <tr>
-                <td>{{ $line->account->code ?? '' }} {{ $line->account->name ?? '' }}</td>
+                <td>{{ ucwords(str_replace('_', ' ', $line->category ?? '')) }}</td>
                 <td>{{ $line->description }}</td>
                 <td class="right">{{ $line->quantity }}</td>
                 <td class="right">{{ number_format($line->unit_price, 2) }}</td>

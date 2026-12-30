@@ -142,7 +142,7 @@ class BillController extends Controller
         $tenant = app('tenant');
         abort_if($bill->tenant_id !== $tenant->id, 404);
 
-        $lines = $bill->lines()->with('account')->orderBy('line_order')->get();
+        $lines = $bill->lines()->orderBy('line_order')->get();
 
         return view('tenant.accounting.bills.show', compact('tenant', 'bill', 'lines'));
     }
@@ -328,7 +328,7 @@ class BillController extends Controller
     {
         $tenant = app('tenant');
         abort_if($bill->tenant_id !== $tenant->id, 404);
-        $lines = $bill->lines()->with('account')->orderBy('line_order')->get();
+        $lines = $bill->lines()->orderBy('line_order')->get();
         return view('tenant.accounting.bills.pdf', compact('tenant', 'bill', 'lines'));
     }
 

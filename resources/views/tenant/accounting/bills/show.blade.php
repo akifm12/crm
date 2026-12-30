@@ -17,7 +17,7 @@
             <table class="w-full text-sm">
                 <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
                     <tr>
-                        <th class="px-4 py-3 text-left">Account</th>
+                        <th class="px-4 py-3 text-left">Category</th>
                         <th class="px-4 py-3 text-left">Description</th>
                         <th class="px-4 py-3 text-right w-20">Qty</th>
                         <th class="px-4 py-3 text-right w-28">Price</th>
@@ -29,8 +29,7 @@
                     @foreach($lines as $line)
                     <tr>
                         <td class="px-4 py-2.5 font-mono text-xs text-gray-500">
-                            {{ $line->account->code ?? '—' }}
-                            <span class="text-gray-700 font-sans ml-1">{{ $line->account->name ?? '—' }}</span>
+                            {{ ucwords(str_replace('_', ' ', $line->category ?? '—')) }}
                         </td>
                         <td class="px-4 py-2.5 text-gray-600 text-xs">{{ $line->description }}</td>
                         <td class="px-4 py-2.5 text-right text-xs">{{ $line->quantity }}</td>
