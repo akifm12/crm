@@ -10,6 +10,8 @@
         'survey' => ['1. Screenshot of the submission', 'The "Survey completed successfully" page after you submit.', $submission->survey_evidence_path],
         'search' => ['2. Screenshot of your client search', 'Your search of your client list showing the names were not found.', $submission->search_evidence_path],
     ];
+    $scan = $submission->scan();
+    $scanned = $scan && $scan->isSettled();   // the portal's own check stands as the search evidence
 @endphp
 
 @if(session('success'))<div class="bg-green-50 border border-green-200 rounded-xl p-4 mb-5 text-sm text-green-800">{{ session('success') }}</div>@endif
@@ -48,15 +50,27 @@
         </div>
     </div>
     <div class="space-y-4">
-        @if($scan = $submission->scan())
+        @if($scan && !$scanned)
         <div class="bg-white rounded-xl border border-gray-200 p-4">
             <p class="text-sm font-semibold text-gray-800">Customer check</p>
             <p class="my-2"><span class="inline-flex px-2 py-0.5 rounded text-xs font-medium {{ $scan->badge() }}">{{ $scan->label() }}</span></p>
-            <a href="{{ route('tenant.tfs.notice', [$tenant->slug, $submission->tfs_notice_id]) }}" class="text-xs text-blue-600 hover:underline">View the check and evidence PDF →</a>
-            @if($scan->isSettled())<p class="text-xs text-gray-400 mt-2">No search screenshot is needed.</p>@endif
+            <a href="{{ route('tenant.tfs.notice', [$tenant->slug, $submission->tfs_notice_id]) }}" class="text-xs text-blue-600 hover:underline">View the check →</a>
         </div>
         @endif
         @foreach($slots as $type => [$label, $hint, $path])
+        @if($type === 'search' && $scanned)
+        <div class="bg-white rounded-xl border border-gray-200 p-4">
+            <p class="text-sm font-semibold text-gray-800">2. Your client search</p>
+            <p class="my-2"><span class="inline-flex px-2 py-0.5 rounded text-xs font-medium {{ $scan->badge() }}">{{ $scan->label() }}</span></p>
+            <a href="{{ route('tenant.tfs.notice.evidence', [$tenant->slug, $submission->tfs_notice_id]) }}" class="inline-block bg-gray-800 hover:bg-gray-900 text-white text-xs px-3 py-1.5 rounded-lg">Download search PDF</a>
+            <a href="{{ route('tenant.tfs.notice', [$tenant->slug, $submission->tfs_notice_id]) }}" class="ml-2 text-xs text-blue-600 hover:underline">View the check →</a>
+            @if($path)
+            <button type="button" class="block mt-2 text-xs text-green-700 font-medium hover:underline"
+                    @click="view = {{ json_encode(['src' => route('tenant.tfs.file', [$tenant->slug, $submission->id, $type]), 'pdf' => str_ends_with(strtolower($path), '.pdf'), 'title' => $label]) }}">Screenshot uploaded earlier — view</button>
+            @endif
+        </div>
+        @continue
+        @endif
         <div class="bg-white rounded-xl border border-gray-200 p-4">
             <p class="text-sm font-semibold text-gray-800">{{ $label }}</p>
             <p class="text-xs text-gray-500 mb-3">{{ $hint }}</p>
@@ -71,7 +85,7 @@
             </form>
         </div>
         @endforeach
-        <p class="text-xs text-gray-400">PNG, JPG or PDF, up to 8 MB. The record is complete once both are uploaded.</p>
+        <p class="text-xs text-gray-400">PNG, JPG or PDF, up to 8 MB. The record is complete once {{ $scanned ? 'the submission screenshot is saved' : 'both are uploaded' }}.</p>
     </div>
 
     <div x-show="view" x-cloak class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" @click.self="view = null" @keydown.escape.window="view = null">
