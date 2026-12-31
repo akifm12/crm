@@ -48,8 +48,10 @@ class RiskAssessor
     public static function isAutomatic(BullionClient $client): bool
     {
         $data = $client->risk_assessment_data;
-        return empty($data) || ($data['source'] ?? null) === 'answers'
-            || str_contains(strtolower($data['assessed_by'] ?? ''), 'automated');
+        if (($data['source'] ?? null) === 'answers') return true;
+        // a High given any other way was deliberate, so it is not lowered automatically
+        if ($client->risk_rating === 'high') return false;
+        return empty($data) || str_contains(strtolower($data['assessed_by'] ?? ''), 'automated');
     }
 
     /** A person's rating is only replaced by a higher one, so a new screening result is never lost. */
