@@ -29,7 +29,7 @@ class RiskFactors
         'color'    => 'blue',
         'factors'  => [
             $f('customer_type',        'Customer type',
-                [1 => 'Regulated entity / Listed company', 2 => 'Private company / Partnership', 3 => 'Individual / Complex structure / Trust']),
+                [1 => 'Regulated entity / Listed company', 2 => 'Individual / Private company / Partnership', 3 => 'Complex structure / Trust']),
             $f('customer_pep',         'PEP status',
                 [1 => 'No PEP links', 2 => 'Former PEP or close associate', 3 => 'Current PEP or direct family']),
             $f('customer_nationality', 'Nationality / country of incorporation risk',
@@ -156,8 +156,8 @@ class RiskFactors
             $confirmed !== null && $confirmed !== 'adverse_media' => [3, 'Sanctions match confirmed in screening review'],
             $confirmed === 'adverse_media' => [1, 'Reviewed: match concerns adverse media, not sanctions'],
             $status === 'clear' => [1, 'Screening clear' . $screened],
-            $status === 'match' => $none('Screening match awaiting review'),
-            default => $none('Not screened'),
+            $status === 'match' => [2, 'Flagged at screening, awaiting review'],
+            default => [1, 'No screening flag on record'],
         };
         $adverse = match (true) {
             in_array($confirmed, ['adverse_media', 'sanctions_and_media'], true) => [3, 'Adverse media confirmed in screening review'],
@@ -177,7 +177,7 @@ class RiskFactors
         $companies = $client->shareholders->where('shareholder_type', 'corporate')->count();
         $people    = $client->ubos->count() + $client->shareholders->where('shareholder_type', '!=', 'corporate')->count();
         $owners    = match (true) {
-            $individual => $na,
+            $individual => [1, 'Individual acting in own name'],
             $people > 0 && $companies === 0 => [1, 'Owners recorded: ' . $people],
             $people > 0 => [2, 'Individual owners recorded, with corporate layers'],
             default => $none('No individual owners recorded'),
@@ -189,6 +189,11 @@ class RiskFactors
             implode(', ', (array) ($client->countries_involved ?? [])),
         ])));
         [$geoTx, $geoExposure] = self::countryList($where);
+        // Individuals: UAE only unless other countries are on record; exposure follows nationality
+        if ($individual) {
+            if ($geoTx[0] === null) $geoTx = [1, 'Individual: UAE only unless recorded otherwise'];
+            if (($countryAnswer[0] ?? 0) > ($geoExposure[0] ?? 0)) $geoExposure = $countryAnswer;
+        }
 
         $volume = (float) $client->expected_monthly_volume;
         $frequency = $client->expected_monthly_frequency;
@@ -204,6 +209,9 @@ class RiskFactors
             $mode === 'bank' => [1, 'Client answer: bank transfer or card only'],
             default => $none(),
         };
+
+        // Individuals are low anonymity unless cash is on record
+        $anonymity = $individual && $cash[0] === null ? [1, 'Individual: identity documented, no cash on record'] : $cash;
 
         // What is bought or sold, and why
         $purpose = trim((string) $client->purpose_of_relationship);
@@ -236,7 +244,7 @@ class RiskFactors
         $reason  = trim((string) ($x['ultimate_purpose'] ?? ''));
 
         return [
-            'customer_type'           => $individual ? [3, 'Client is an individual'] : [2, 'Client is a company'],
+            'customer_type'           => [2, $individual ? 'Client is an individual' : 'Client is a company'],
             'customer_pep'            => $pep,
             'customer_nationality'    => $countryAnswer,
             'customer_transparency'   => $owners,
@@ -246,7 +254,7 @@ class RiskFactors
             'geographic_exposure'     => $geoExposure,
             'product_type'            => $product,
             'product_purpose'         => $productPurpose,
-            'product_anonymity'       => $cash,
+            'product_anonymity'       => $anonymity,
             'transaction_volume'      => $volume > 0 ? [$volume < 50000 ? 1 : ($volume < 500000 ? 2 : 3), 'AED ' . number_format($volume) . ' a month expected'] : $none(),
             'transaction_frequency'   => $frequency ? [match ($frequency) { '1-5' => 1, '6-15' => 2, default => 3 }, $frequency . ' transactions a month expected'] : $none(),
             'transaction_cash'        => $cash,
