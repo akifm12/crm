@@ -173,6 +173,9 @@ class ClientFillController extends Controller
             'source_of_funds'          => $request->source_of_funds ? json_encode($request->source_of_funds) : null,
             'source_of_wealth'         => $request->source_of_wealth ? json_encode($request->source_of_wealth) : null,
             'purpose_of_relationship'  => $request->purpose_of_relationship,
+            'expected_monthly_volume'    => $request->expected_monthly_volume ?: null,
+            'expected_monthly_frequency' => $request->expected_monthly_frequency ?: null,
+            'extra_data'               => array_filter((array) $request->input('extra_data', [])) ?: null,
             'risk_rating'              => \App\Support\ClientWorkflow::enabled(app('tenant')) ? null : 'low',
             'cdd_type'                 => 'standard',
             'decl_master_signed'       => $request->has('decl_master_signed') ? 1 : 0,
@@ -273,6 +276,8 @@ class ClientFillController extends Controller
                 $client->update(['questionnaire' => $qData]);
             }
         }
+
+        \App\Support\RiskAssessor::refresh($client);
 
         // Mark token as used
         $fillToken->update(['used_at' => now(), 'bullion_client_id' => $client->id]);

@@ -1,5 +1,7 @@
 @php
     $answers   = $assessment['factors'] ?? [];
+    $basis     = $assessment['basis'] ?? [];
+    $automatic = ($assessment['source'] ?? null) === 'answers';
     $names     = [1 => 'Low', 2 => 'Medium', 3 => 'High'];
     $rating    = $client->risk_rating;
     $suggested = $assessment['suggested_rating'] ?? null;
@@ -66,6 +68,9 @@ footer { margin-top: 10px; font-size: 7.5pt; color: #777; text-align: center; }
     </tr>
 </table>
 
+@if($automatic)
+<p style="margin-top:8px;">Calculated automatically from the client's records: {{ $assessment['answered'] }} of {{ $assessment['applicable'] }} factors have information. Factors marked "Not provided" or similar are not scored.</p>
+@endif
 @if($rating && $suggested && $suggested !== $rating)
 <p style="margin-top:8px;">The factors below calculate to <strong>{{ strtoupper($suggested) }}</strong>. The rating on file was set to <strong>{{ strtoupper($rating) }}</strong> by the assessor{{ !empty($assessment['override_reason']) ? ': ' . $assessment['override_reason'] : '.' }}</p>
 @endif
@@ -82,7 +87,7 @@ footer { margin-top: 10px; font-size: 7.5pt; color: #777; text-align: center; }
         @php $score = (int) ($answers[$key] ?? 0); @endphp
         <tr>
             <td>{{ $label }}</td>
-            <td>{{ $options[$score] ?? 'Not answered' }}</td>
+            <td>{{ $options[$score] ?? ($basis[$key] ?? 'Not answered') }}@if($score && isset($basis[$key]))<br><span style="color:#666;font-size:8pt;">{{ $basis[$key] }}</span>@endif</td>
             <td class="l{{ $score }}"><strong>{{ $names[$score] ?? '—' }}</strong></td>
         </tr>
         @endforeach

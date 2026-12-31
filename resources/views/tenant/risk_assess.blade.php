@@ -10,7 +10,9 @@
 $isCorporate = $client->client_type !== 'individual';
 $isCsp = \App\Support\ClientWorkflow::enabled($tenant);   // company services ask about services, not metals
 $saved = $client->risk_assessment_data ?? [];
-$fv = fn($key, $default = 0) => $saved['factors'][$key] ?? $default;
+// A person's own assessment is shown as saved; otherwise the marks come from the records
+$manual = !\App\Support\RiskAssessor::isAutomatic($client);
+$fv = fn($key, $default = null) => $manual ? ($saved['factors'][$key] ?? $default) : $default;
 @endphp
 
 <form method="POST" action="{{ route('tenant.risk.save', [$tenant->slug, $client->id]) }}" x-data="riskForm()" @change="read()">
@@ -88,6 +90,7 @@ $fv = fn($key, $default = 0) => $saved['factors'][$key] ?? $default;
 </div>
 
 {{-- Risk factor sections --}}
+<p class="text-xs text-gray-500 mb-2">Marks come from the client's answers, declarations, screening and transactions. A factor with nothing on record is left blank and is not scored.</p>
 <div class="space-y-3">
 
     @foreach(\App\Support\RiskFactors::sections($client, $isCsp) as $section)

@@ -439,6 +439,8 @@ PROMPT;
                 ->update(['bullion_client_id' => $client->id]);
         }
 
+        \App\Support\RiskAssessor::refresh($client);
+
         if (\App\Support\ClientWorkflow::enabled($tenant)) {
             return redirect(route('tenant.clients.show', [$tenant->slug, $client->id]) . '?tab=documents')
                 ->with('success', 'Client saved. Next: upload their documents.');
@@ -494,6 +496,7 @@ PROMPT;
             'notes'             => $request->notes,
             'created_by'        => auth()->id(),
         ]);
+        \App\Support\RiskAssessor::refresh($client);
 
         return redirect(route('tenant.clients.show', [$tenant->slug, $client->id]) . '?tab=transactions')->with('success', 'Transaction added.' . ($dpmsrApplies && $transaction->needsDpmsr()
             ? ' A DPMSR is required: use the File DPMSR button on this transaction.' : ''));
@@ -505,6 +508,7 @@ PROMPT;
         abort_if($client->tenant_id !== $tenant->id, 404);
         abort_if($transaction->bullion_client_id !== $client->id, 404);
         $transaction->delete();
+        \App\Support\RiskAssessor::refresh($client);
         return redirect(route('tenant.clients.show', [$tenant->slug, $client->id]) . '?tab=transactions')->with('success', 'Transaction removed.');
     }
 
@@ -671,6 +675,7 @@ PROMPT;
             $data['extra_data'] = array_merge($client->extra_data ?? [], $extraData);
         }
 
+        $ratingBefore = $client->risk_rating;
         $client->update($data);
 
         if ($request->has('signatories')) {
@@ -692,6 +697,13 @@ PROMPT;
             foreach ($request->input('ubos', []) as $ubo) {
                 if (!empty($ubo['full_name'])) $client->ubos()->create($ubo);
             }
+        }
+
+        // a rating changed on this form is a person's decision; otherwise recalculate (owners may have changed)
+        if ($ratingBefore && $client->risk_rating !== $ratingBefore) {
+            \App\Support\RiskAssessor::keepPersonsRating($client, auth()->user()->name);
+        } else {
+            \App\Support\RiskAssessor::refresh($client);
         }
 
         return redirect()
@@ -892,8 +904,12 @@ PROMPT;
         $tenant = app('tenant');
         abort_if($client->tenant_id !== $tenant->id, 404);
         $request->validate(['risk_rating' => 'required|in:low,medium,high', 'cdd_type' => 'required|in:simplified,standard,enhanced', 'next_review_date' => 'nullable|date', 'risk_notes' => 'nullable|string']);
+        $ratingBefore = $client->risk_rating;
         $client->update($request->only(['risk_rating', 'cdd_type', 'next_review_date', 'risk_notes'])
             + ['risk_assessed_at' => now(), 'risk_assessed_by' => auth()->id()]);
+        if ($client->risk_rating !== $ratingBefore) {
+            \App\Support\RiskAssessor::keepPersonsRating($client, auth()->user()->name);
+        }
         return redirect(route('tenant.clients.show', [$tenant->slug, $client->id]) . '?tab=risk')->with('success', 'Risk rating updated.');
     }
 

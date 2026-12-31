@@ -19,10 +19,11 @@ $levels = [1 => ['Low', 'peer-checked:bg-green-600'], 2 => ['Medium', 'peer-chec
     </div>
 
     <div class="divide-y divide-gray-100">
-        @foreach($factors as [$key, $label, $options, $default])
+        @foreach($factors as [$key, $label, $options, $default, $basis])
         <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5" x-data="{ val: {{ (int) $saved($key, $default) }} }">
             <div class="flex-1 min-w-[220px]">
                 <p class="text-sm font-medium text-gray-700">{{ $label }}</p>
+                <p class="text-xs {{ $default === null ? 'text-amber-600' : 'text-gray-400' }}">{{ $basis }}</p>
                 @foreach($options as $score => $desc)
                 <p class="text-xs text-gray-500" x-show="val === {{ $score }}" x-cloak>{{ $desc }}</p>
                 @endforeach

@@ -330,6 +330,7 @@
                 <input type="text" name="purpose_of_relationship" required
                        class="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
             </div>
+            @include('tenant._risk_questions', ['client' => null, 'staff' => false])
         </div>
     </div>
 

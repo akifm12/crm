@@ -62,6 +62,20 @@ class BullionClient extends Model
         'monitoring_next_due_at'     => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        // the automatic risk assessment follows what is on the record
+        static::updated(function (self $client) {
+            if ($client->wasChanged([
+                'screening_status', 'screening_result', 'pep_status', 'nationality', 'country_of_incorporation',
+                'purpose_of_relationship', 'expected_monthly_volume', 'expected_monthly_frequency',
+                'countries_involved', 'extra_data', 'questionnaire', 'decl_pep', 'decl_cahra', 'decl_master_signed',
+            ])) {
+                \App\Support\RiskAssessor::refresh($client);
+            }
+        });
+    }
+
     public function monitoringNextDue(\Carbon\Carbon $from = null): \Carbon\Carbon
     {
         $from = $from ?? now();

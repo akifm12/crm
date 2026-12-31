@@ -429,7 +429,7 @@ body { font-family: dejavusans, sans-serif; font-size: 10pt; color: #000; backgr
         <tr><td class="label">Risk Notes</td><td class="value">{{ $client->risk_notes }}</td></tr>
     </table>
     @endif
-    @if($client->risk_assessment_data && count($client->risk_assessment_data))
+    @if(collect($client->risk_assessment_data)->contains(fn ($v) => is_array($v) && isset($v['score'])))
     <div class="mt-8">
     <table class="data-table">
         <thead><tr><th>Risk Factor</th><th>Score</th><th>Weight</th></tr></thead>
