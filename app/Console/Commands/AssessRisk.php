@@ -33,6 +33,11 @@ class AssessRisk extends Command
                         RiskAssessor::save($client, $data);
                     }
                 });
+
+            if ($this->option('apply')) {
+                // from now on this portal's assessments follow changes to the records
+                $tenant->update(['settings' => array_merge($tenant->settings ?? [], ['auto_risk' => true])]);
+            }
         }
 
         ksort($changes);

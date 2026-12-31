@@ -77,15 +77,16 @@ class RiskAssessor
     }
 
     /**
-     * Saves the automatic assessment. Leaves a person's own assessment alone, and does nothing
-     * for company services portals, where the assessment is a step the staff complete.
+     * Saves the automatic assessment, in portals it has been switched on for (risk:assess --apply).
+     * Leaves a person's own assessment alone. Company services portals are never included:
+     * there the assessment is a step the staff complete.
      */
     public static function refresh(BullionClient $client): void
     {
         $client = $client->fresh();
         if (!$client) return;
         $tenant = $client->tenant;
-        if (!$tenant || ClientWorkflow::enabled($tenant) || !self::isAutomatic($client)) return;
+        if (!$tenant || ClientWorkflow::enabled($tenant) || empty($tenant->settings['auto_risk']) || !self::isAutomatic($client)) return;
 
         self::save($client, self::assess($client, false));
     }
