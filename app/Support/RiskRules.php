@@ -20,6 +20,8 @@ class RiskRules
         };
     }
 
+    public const FLAGGED = 'screening flag awaiting review';
+
     /** Rated High, any one of these makes the client High risk. */
     public const FORCES_HIGH = [
         'customer_pep'         => 'current PEP',
@@ -55,6 +57,9 @@ class RiskRules
 
         if ($high || count($medium) >= 2) return [self::HIGH_SCORE, $reasons];
         if ($medium)                      return [self::MEDIUM_SCORE, $reasons];
+
+        // a client flagged by screening is not Low until the match has been reviewed
+        if ((int) ($factors['supply_chain_tfs'] ?? 0) === 2) return [self::MEDIUM_SCORE, [self::FLAGGED]];
         return [0.0, []];
     }
 }

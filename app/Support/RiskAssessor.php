@@ -42,10 +42,21 @@ class RiskAssessor
         ];
     }
 
+    private const RANK = ['low' => 1, 'medium' => 2, 'high' => 3];
+
     /** True unless a person has filled in this client's assessment themselves. */
     public static function isAutomatic(BullionClient $client): bool
     {
-        return empty($client->risk_assessment_data) || ($client->risk_assessment_data['source'] ?? null) === 'answers';
+        $data = $client->risk_assessment_data;
+        return empty($data) || ($data['source'] ?? null) === 'answers'
+            || str_contains(strtolower($data['assessed_by'] ?? ''), 'automated');
+    }
+
+    /** A person's rating is only replaced by a higher one, so a new screening result is never lost. */
+    public static function mayReplace(BullionClient $client, array $data): bool
+    {
+        return self::isAutomatic($client)
+            || (self::RANK[$data['final_rating']] ?? 0) > (self::RANK[$client->risk_rating] ?? 0);
     }
 
     /** The assessment the records support, without saving it. */
@@ -63,6 +74,12 @@ class RiskAssessor
             }
         }
 
+        // company services assessments do not ask about TFS, but a flag or match must still count
+        if ($isCsp) {
+            [$tfs, $why] = RiskFactors::answers($client)['supply_chain_tfs'];
+            if ($tfs > 1) [$factors['supply_chain_tfs'], $basis['supply_chain_tfs']] = [$tfs, $why];
+        }
+
         $result = self::score($factors);
 
         return $result + [
@@ -76,28 +93,23 @@ class RiskAssessor
         ];
     }
 
-    /**
-     * Saves the automatic assessment, in portals it has been switched on for (risk:assess --apply).
-     * Leaves a person's own assessment alone. Company services portals are never included:
-     * there the assessment is a step the staff complete.
-     */
+    /** Brings the saved assessment up to date with the records. Runs for every portal. */
     public static function refresh(BullionClient $client): void
     {
         $client = $client->fresh();
-        if (!$client) return;
-        $tenant = $client->tenant;
-        if (!$tenant || ClientWorkflow::enabled($tenant) || empty($tenant->settings['auto_risk']) || !self::isAutomatic($client)) return;
+        if (!$client || !$client->tenant) return;
 
-        self::save($client, self::assess($client, false));
+        $data = self::assess($client, ClientWorkflow::enabled($client->tenant));
+        if (self::mayReplace($client, $data)) self::save($client, $data);
     }
 
     /** A person chose the rating: keep it, and stop recalculating this client. */
     public static function keepPersonsRating(BullionClient $client, string $by): void
     {
         $tenant = $client->tenant;
-        if (!$tenant || ClientWorkflow::enabled($tenant)) return;
+        if (!$tenant) return;
 
-        $data = $client->risk_assessment_data ?: self::assess($client, false);
+        $data = $client->risk_assessment_data ?: self::assess($client, ClientWorkflow::enabled($tenant));
         $client->forceFill(['risk_assessment_data' => array_merge($data, [
             'source'       => 'manual',
             'final_rating' => $client->risk_rating,

@@ -74,8 +74,11 @@ class ClientWorkflow
             ['key' => 'screening', 'label' => 'Screening', 'done' => $client->screening_status === 'clear',
              'detail' => $client->screening_status === 'match' ? 'Possible match under review' : 'Not screened yet',
              'action' => $client->screening_status === 'match' ? 'View match' : 'Run screening', 'url' => $show('screening')],
-            ['key' => 'risk', 'label' => 'Risk rating', 'done' => (bool) $client->risk_assessed_at,
-             'detail' => 'Risk assessment not done', 'action' => 'Assess risk',
+            ['key' => 'risk', 'label' => 'Risk rating', // marked from the records until staff have reviewed and saved it
+             'done' => (bool) $client->risk_assessed_at
+                 && (($client->risk_assessment_data['source'] ?? null) !== 'answers' || $client->status === 'active'),
+             'detail' => $client->risk_assessed_at ? 'Marked automatically: review and save it' : 'Risk assessment not done',
+             'action' => 'Assess risk',
              'url' => route('tenant.risk.assess', [$tenant->slug, $client->id])],
             ['key' => 'declarations', 'label' => 'Declaration', 'done' => (bool) $client->decl_master_signed,
              'detail' => 'Signed client declaration not received', 'action' => 'Record declaration', 'url' => $show('declarations')],

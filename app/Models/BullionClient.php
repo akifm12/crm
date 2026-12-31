@@ -65,6 +65,7 @@ class BullionClient extends Model
     protected static function booted(): void
     {
         // the automatic risk assessment follows what is on the record
+        static::created(fn (self $client) => rescue(fn () => \App\Support\RiskAssessor::refresh($client)));
         static::updated(function (self $client) {
             if ($client->wasChanged([
                 'screening_status', 'screening_date', 'screening_result', 'pep_status', 'nationality', 'country_of_incorporation',

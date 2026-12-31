@@ -179,12 +179,12 @@ function riskForm() {
         get floor() {
             const high = this.triggered(this.rules.high), medium = this.triggered(this.rules.medium);
             if (high.length || medium.length >= 2) return {{ \App\Support\RiskRules::HIGH_SCORE }};
-            return medium.length ? {{ \App\Support\RiskRules::MEDIUM_SCORE }} : 0;
+            return medium.length || this.picked.supply_chain_tfs === 2 ? {{ \App\Support\RiskRules::MEDIUM_SCORE }} : 0;
         },
         // only say "raised" when the average alone would have rated lower
         get raisedBy() {
             const rate = s => s >= 2.4 ? 3 : s >= 1.7 ? 2 : 1;
-            return rate(this.floor) > rate(this.weighted) ? [...this.triggered(this.rules.high), ...this.triggered(this.rules.medium)] : [];
+            return rate(this.floor) > rate(this.weighted) ? [...this.triggered(this.rules.high), ...this.triggered(this.rules.medium), ...(this.picked.supply_chain_tfs === 2 ? [@json(\App\Support\RiskRules::FLAGGED)] : [])] : [];
         },
         get score() { return Math.max(this.weighted, this.floor); },
 
