@@ -19,6 +19,17 @@ class ScreeningLog extends Model
         'reviewed_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        // every screening run and every review decision brings the risk assessment up to date
+        static::saved(function (self $log) {
+            if (!$log->bullion_client_id) return;
+            rescue(function () use ($log) {
+                if ($client = BullionClient::find($log->bullion_client_id)) \App\Support\RiskAssessor::refresh($client);
+            });
+        });
+    }
+
     public function tenant(): BelongsTo  { return $this->belongsTo(Tenant::class); }
     public function client(): BelongsTo  { return $this->belongsTo(BullionClient::class, 'bullion_client_id'); }
     public function screener(): BelongsTo { return $this->belongsTo(User::class, 'screened_by'); }

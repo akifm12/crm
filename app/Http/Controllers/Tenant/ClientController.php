@@ -437,6 +437,7 @@ PROMPT;
                 ->where('tenant_id', $tenant->id)
                 ->whereNull('bullion_client_id')
                 ->update(['bullion_client_id' => $client->id]);
+            $client->syncScreeningFromLogs();
         }
 
         \App\Support\RiskAssessor::refresh($client);

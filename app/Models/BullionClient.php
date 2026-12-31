@@ -67,13 +67,48 @@ class BullionClient extends Model
         // the automatic risk assessment follows what is on the record
         static::updated(function (self $client) {
             if ($client->wasChanged([
-                'screening_status', 'screening_result', 'pep_status', 'nationality', 'country_of_incorporation',
+                'screening_status', 'screening_date', 'screening_result', 'pep_status', 'nationality', 'country_of_incorporation',
                 'purpose_of_relationship', 'expected_monthly_volume', 'expected_monthly_frequency',
                 'countries_involved', 'extra_data', 'questionnaire', 'decl_pep', 'decl_cahra', 'decl_master_signed',
             ])) {
                 \App\Support\RiskAssessor::refresh($client);
             }
         });
+    }
+
+    /**
+     * Fills the screening status from the screening history when the record was never updated,
+     * e.g. a client screened on the new-client form before being saved. Never replaces a status.
+     */
+    public function syncScreeningFromLogs(): bool
+    {
+        if (!in_array($this->screening_status, [null, '', 'not_screened'], true)) return false;
+
+        $logs   = ScreeningLog::where('bullion_client_id', $this->id)->whereIn('status', ['clear', 'match']);
+        $latest = (clone $logs)->latest('created_at')->latest('id')->first();
+        if (!$latest) return false;
+
+        // all subjects screened together share the reference
+        $run = $latest->reference ? $logs->where('reference', $latest->reference)->orderBy('id')->get() : collect([$latest]);
+        $all = $run->map(fn ($l) => [
+            'name'    => data_get($l->result, 'subject_name', $l->query),
+            'role'    => data_get($l->result, 'subject_role', $l->entity_type === 'entity' ? 'Company' : 'Individual'),
+            'summary' => array_merge($l->result ?? [], ['status' => $l->status, 'total_hits' => $l->total_hits]),
+        ])->values()->all();
+        $status = $run->contains('status', 'match') ? 'match' : 'clear';
+
+        return $this->update([
+            'screening_status'    => $status,
+            'screening_date'      => $latest->created_at,
+            'screening_reference' => $latest->reference,
+            'screening_result'    => array_merge($all[0]['summary'], [
+                'status'         => $status,
+                'total_hits'     => (int) $run->sum('total_hits'),
+                'shareholders'   => array_slice($all, 1),
+                'all_results'    => $all,
+                'screened_count' => count($all),
+            ]),
+        ]);
     }
 
     public function monitoringNextDue(\Carbon\Carbon $from = null): \Carbon\Carbon
