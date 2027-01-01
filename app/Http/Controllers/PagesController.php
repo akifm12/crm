@@ -53,6 +53,13 @@ class PagesController extends Controller
         return view('public.privacy');
     }
 
+    public function getStarted(): View
+    {
+        return view('public.get-started', [
+            'waNumber' => config('getstarted.whatsapp_number'),
+        ]);
+    }
+
     public function contact(): View
     {
         return view('public.contact');
