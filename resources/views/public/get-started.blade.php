@@ -30,21 +30,34 @@
         ];
     @endphp
 
-    <div class="mt-8 divide-y divide-gray-200 border-y border-gray-200">
-        <a href="{{ route('sentinel') }}#try-free" class="group flex items-center justify-between py-5">
-            <span>
-                <span class="block font-bold text-gray-900 group-hover:text-brand-600">Sentinel AML screening</span>
-                <span class="block text-sm text-gray-500">Start a free trial</span>
-            </span>
-            <span class="text-brand-600 text-xl">&rarr;</span>
-        </a>
+    <a href="{{ route('sentinel') }}#try-free" class="group mt-8 flex items-center justify-between rounded-xl px-5 py-5 hover:bg-gray-50" style="border:2px solid #1e40af">
+        <span>
+            <span class="block font-bold text-gray-900">Sentinel AML screening</span>
+            <span class="block text-sm text-gray-500">Start a free trial</span>
+        </span>
+        <span class="text-brand-600 text-xl">&rarr;</span>
+    </a>
 
+    <h2 class="mt-10 flex items-center gap-2 text-sm font-semibold text-gray-500">
+        <svg class="h-5 w-5" style="color:#25D366" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.8-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 00-8.500 15.200L2 22l4.900-1.500A10 10 0 1012 2z"/></svg>
+        Everything else, on WhatsApp
+    </h2>
+
+    @php
+        $whatsapp = [
+            'KYC and ERP with smart risk assessment',
+            'goAML filing assistance',
+            'Regulatory assessment',
+            'AML audit',
+            'Full scope regulatory compliance',
+            'Fintech or regtech custom apps',
+        ];
+    @endphp
+
+    <div class="mt-3 divide-y divide-gray-200 border-y border-gray-200">
         @foreach ($whatsapp as $topic)
-        <a data-wa="{{ $topic }}" href="#" class="group flex items-center justify-between py-5">
-            <span>
-                <span class="block font-bold text-gray-900 group-hover:text-brand-600">{{ $topic }}</span>
-                <span class="block text-sm text-gray-500">Message us on WhatsApp</span>
-            </span>
+        <a data-wa="{{ $topic }}" href="#" class="group flex items-center justify-between py-4">
+            <span class="font-semibold text-gray-900 group-hover:text-brand-600">{{ $topic }}</span>
             <span class="text-brand-600 text-xl">&rarr;</span>
         </a>
         @endforeach
