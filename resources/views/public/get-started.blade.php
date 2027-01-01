@@ -19,6 +19,17 @@
 
     <h1 class="mt-10 text-3xl font-extrabold text-gray-900">What do you need?</h1>
 
+    @php
+        $whatsapp = [
+            'KYC and ERP with smart risk assessment',
+            'goAML filing assistance',
+            'Regulatory assessment',
+            'AML audit',
+            'Full scope regulatory compliance',
+            'Fintech or regtech custom apps',
+        ];
+    @endphp
+
     <div class="mt-8 divide-y divide-gray-200 border-y border-gray-200">
         <a href="{{ route('sentinel') }}#try-free" class="group flex items-center justify-between py-5">
             <span>
@@ -28,21 +39,15 @@
             <span class="text-brand-600 text-xl">&rarr;</span>
         </a>
 
-        <a data-wa="KYC and ERP with smart risk assessment" href="#" class="group flex items-center justify-between py-5">
+        @foreach ($whatsapp as $topic)
+        <a data-wa="{{ $topic }}" href="#" class="group flex items-center justify-between py-5">
             <span>
-                <span class="block font-bold text-gray-900 group-hover:text-brand-600">KYC and ERP with smart risk assessment</span>
+                <span class="block font-bold text-gray-900 group-hover:text-brand-600">{{ $topic }}</span>
                 <span class="block text-sm text-gray-500">Message us on WhatsApp</span>
             </span>
             <span class="text-brand-600 text-xl">&rarr;</span>
         </a>
-
-        <a data-wa="Other regulatory technology" href="#" class="group flex items-center justify-between py-5">
-            <span>
-                <span class="block font-bold text-gray-900 group-hover:text-brand-600">Other regulatory technology</span>
-                <span class="block text-sm text-gray-500">Message us on WhatsApp</span>
-            </span>
-            <span class="text-brand-600 text-xl">&rarr;</span>
-        </a>
+        @endforeach
     </div>
 </main>
 
